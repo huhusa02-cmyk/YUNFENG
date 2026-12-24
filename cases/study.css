@@ -1,0 +1,640 @@
+/* Only active in a case. The homepage keeps its own grid, 3D canvas and controls. */
+.study-back,.study-next{display:none}
+:root[data-study]{
+ --paper:#0a0a0b;--rule:#1f1f22;--sheet:#ffffff05;--study-pad:80px;
+ --study-text:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+ --study-gutter:clamp(24px,5vw,80px);--study-caption:#909093;
+ --end-gap:160px;--solution-space:60px;
+ /* The shared status bar already includes the applicable safe-area offset. */
+ --study-end:calc(var(--end-gap) + var(--status-offset) + var(--status-safe) + var(--status-font) * 1.5);
+ scroll-behavior:auto;overflow-anchor:none
+}
+[data-study] :is(#portfolio,.top-bg,.gridlines,.mast .nav,.status .position){display:none}
+/* Keep the homepage's header height, first grid row, gutters and tools.
+   The back button uses only the space on the left of that same row. */
+[data-study] .bar{grid-template-columns:auto minmax(0,1fr) auto}
+[data-study] .study-back{margin-right:32px}
+@media(min-width:1024px){[data-study] .study-back{margin-right:48px}}
+[data-study] .tools{grid-area:1/3}
+[data-study] .study-back,.viewer-close{
+ display:grid;place-items:center;position:relative;flex:none;width:44px;height:44px;
+ border-radius:50%
+}
+.study-back svg{width:16px;height:16px}
+/* This action has a full hit area without changing the height of the shared row. */
+[data-study] .study-next{
+ display:inline-flex;position:relative;height:42px;margin-block:-21px;gap:.42em;padding-inline:var(--tool-pad);
+ margin-left:auto;margin-right:clamp(16px,2vw,32px);white-space:nowrap;
+ transition:opacity .2s var(--ease);opacity:1
+}
+[data-study] .study-next[inert]{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .2s var(--ease),visibility 0s .2s}
+#study>.study-width.study-reflections{
+ padding-bottom:var(--study-end)
+}
+[data-study] .status .xy{opacity:1}
+@media(any-pointer:coarse) and (not (any-pointer:fine)){
+ [data-study] .status .xy{display:none}
+}
+/* Narrow mouse windows have room for one center action at a time. */
+@media(max-width:589px){
+ [data-study] .status:has(.study-next:not([inert])) .xy{visibility:hidden;opacity:0}
+}
+@media(max-width:589px) and (prefers-reduced-motion:no-preference){
+ [data-study] .status:has(.study-next[inert]) .xy{transition:opacity .18s .2s,visibility 0s .2s}
+}
+#study{
+ display:block;position:relative;padding:0;font:400 16px/24px var(--study-text);
+ letter-spacing:-.23px;text-rendering:optimizeLegibility;color:var(--ink);outline:0;overflow:clip;
+ font-synthesis:weight;line-break:auto
+}
+#study :where(h4,figure,figcaption,dl,dd,ol){margin:0;padding:0}
+#study :where(p,dt){color:var(--sub)}
+#study :where(h3,h4){font:500 16px/24px var(--study-text);letter-spacing:-.23px}
+:lang(zh) .copy-en,html:lang(en) .copy-zh{display:none}
+.study-width{position:relative;width:min(1080px,100% - var(--study-gutter)*2);margin-inline:auto}
+#study>.study-width{padding-block:var(--study-pad)}
+.study-heading h2,html:lang(en) .study-heading h2{
+ margin-top:8px;font:600 40px/56px var(--study-text);font-variation-settings:normal;letter-spacing:0
+}
+:is(.study-flow,.study-impact,.study-reflections) .study-heading h2{font-weight:500;letter-spacing:-.23px}
+[data-study=deposit] .study-impact .study-heading h2{letter-spacing:0}
+[data-study=activation] .study-reflections .study-heading h2{font-weight:600}
+.study-eyebrow{
+ display:flex;gap:8px;align-items:center;color:var(--orange);
+ font:400 14px/20px Departure,monospace;letter-spacing:0;white-space:pre
+}
+.study-eyebrow::before{content:'';display:block;width:3px;height:10px;background:currentColor}
+#study .study-panel{
+ display:block;width:100%;min-width:0;border:1px solid rgb(255 255 255 / 10%);
+ border-radius:32px;background:rgb(255 255 255 / 2%);--panel-pad:32px;padding:var(--panel-pad)
+}
+.study-hero{position:relative;isolation:isolate}
+.study-light{position:absolute;inset:0 0 -30%;z-index:-1;pointer-events:none;overflow:hidden}
+.study-light canvas{display:block;width:100%;height:100%}
+/* Non-WebGL path. Keep both masks stationary as the color shifts inside. */
+.study-light:not(.live) canvas{visibility:hidden}
+.study-light:not(.live){
+ --area:radial-gradient(ellipse 44% 29% at 88% 4%,black 4%,#0009 46%,transparent 99%),
+        radial-gradient(ellipse 23% 22% at 1% 76%,black 2%,#0009 48%,transparent 99%);
+ -webkit-mask-image:var(--area);mask-image:var(--area)
+}
+.study-light:not(.live)::before,.study-light:not(.live)::after{
+ content:'';position:absolute;
+ translate:var(--light-x,0%) var(--light-y,0%);transition:translate .4s ease-out
+}
+.study-light:not(.live)::before{
+ top:-25%;right:-22%;width:95%;height:69%;
+ background-image:
+  radial-gradient(ellipse 26% 33% at 70% 36%,#573258 0%,#43254a99 52%,transparent 100%),
+  radial-gradient(ellipse 38% 42% at 59% 50%,#722f0e 0%,#51200f 49%,#301623 95%)
+}
+.study-light:not(.live)::after{
+ top:41%;left:-30%;width:78%;height:70%;
+ background-image:radial-gradient(ellipse 24% 30% at 44% 48%,#33190c,#1d100c 90%)
+}
+@keyframes study-corner-flow{
+ 0%,100%{transform:translate(3%,-6%)}
+ 34%{transform:translate(-11%,9%)}
+ 68%{transform:translate(9%,4%)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .study-light:not(.live)::before{animation:study-corner-flow 9s ease-in-out infinite}
+ .study-light:not(.live)::after{animation:study-corner-flow 10.8s -3s ease-in-out infinite reverse}
+ .study-light.still:not(.live)::before,.study-light.still:not(.live)::after{animation-play-state:paused}
+}
+.study-lead{min-height:860px;display:grid;grid-template-columns:61.111111% 38.888889%;align-items:center;padding-block:160px 80px}
+.lead-copy{align-self:start;padding-top:80px;position:relative;z-index:1}
+.study-heading h1{
+ font:900 64px/83px "TikTok Sans",var(--study-text);font-variation-settings:"wdth" 100,"opsz" 36,"wght" 900;
+ letter-spacing:-.23px;white-space:normal;margin:16px 0
+}
+@media(min-width:761px){.lead-copy h1{max-width:calc(100% - 20px)}}
+.lead-copy>p{max-width:min(100% - 20px,600px)}
+#study .study-facts{
+ margin-top:80px;display:grid;grid-template-columns:max-content max-content;width:max-content;
+ border-block:1px solid var(--rule);max-width:100%
+}
+.study-facts>div{padding:24px 0}
+.study-facts>div:nth-child(2n){border-left:1px solid var(--rule);padding-left:24px}
+.study-facts>div:nth-child(2n+1){padding-right:24px}
+.study-facts>div:nth-child(-n+2){border-bottom:1px solid var(--rule)}
+.study-facts dt{font-size:14px;line-height:20px}
+#study .study-facts dd{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.hero-stat{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;color:var(--orange);font:500 16px/24px "TikTok Sans",sans-serif;font-variation-settings:"opsz" 36}
+.study-arrow{flex:none;display:block;width:14px;aspect-ratio:1}
+.study-arrow.down svg{transform:rotate(180deg)}
+.case-art{display:block;stroke:none;fill:none;width:100%;height:auto;flex:none;overflow:visible;font-family:var(--study-text);letter-spacing:0}
+#study .study-device{width:min(300px,100%);aspect-ratio:300/613.256;position:relative;isolation:isolate}
+.study-device:focus{outline:none}
+.study-device:focus-visible{outline:1px dotted white;outline-offset:6px;border-radius:21% / 10%}
+.study-bezel,.study-screen,.study-screen img{position:absolute;inset:0;width:100%;height:100%}
+.study-screen{
+ isolation:isolate;overflow:hidden;background:#000;
+ inset:2.04792% auto auto 5.116%;width:90.697667%;height:96.01797%;
+ border-radius:12.30756% / 5.68714%
+}
+.study-bezel{z-index:2}
+.study-dots{
+ position:absolute;top:100%;left:50%;transform:translateX(-50%);display:flex;
+ padding-top:8px;z-index:3
+}
+.study-dots button{width:24px;height:24px;border-radius:50%}
+.study-dots button::before{content:'';width:6px;height:6px;border-radius:50%;background:#414144;transition:background-color .2s ease-out}
+.study-dots button[aria-current=true]::before{background:#fff}
+.study-screen img{object-fit:cover;opacity:0}
+.study-screen img:first-child{opacity:1}
+.study-summary{margin-top:10px}
+#study .study-zoom{cursor:zoom-in;transition:border-color .2s ease-out;text-align:left;font-family:var(--study-text);letter-spacing:inherit}
+#study .study-zoom:focus-visible{border-color:#ffffff70}
+#study .study-analysis{margin-top:40px}
+.analysis-content,.flow-content{display:block;width:100%}
+.analysis-content img{width:100%;aspect-ratio:23412/5294}
+.analysis-image{position:relative;display:block}
+html:lang(en) .analysis-image img{clip-path:inset(21.6% 0 0)}
+.analysis-steps{position:absolute;inset:0 0 auto;width:100%;height:auto;stroke:none;font-family:"TikTok Sans",sans-serif;letter-spacing:0}
+.analysis-notes{display:grid;grid-template-columns:14.3% 17.75%;gap:2.47%;justify-content:end;margin-top:9.76px;font:400 14px/20px var(--study-text);color:#858588}
+.analysis-notes strong{display:block;font-weight:600;color:#fac515}
+.analysis-notes>span+span strong{color:var(--orange)}
+[data-study=deposit] .study-context{display:grid;grid-template-columns:38.888889% 53.703704%;justify-content:space-between;align-items:center}
+.feedback-points{margin-top:40px}
+.feedback-points>div+div{border-top:1px solid #29292c;margin-top:24px;padding-top:24px}
+.feedback-points p,.study-card p,.stage-caption p{margin-top:8px;font-size:14px;line-height:20px}
+.feedback-group{isolation:isolate;display:block;position:relative;width:91.86207%;margin-inline:auto}
+.dashboard-art{display:block;position:relative;aspect-ratio:532.8/351.9;border-radius:inherit}
+.dashboard-preview{
+ display:block;position:absolute;top:0;left:0;width:91.554054%;height:81.84143%;
+ overflow:hidden;border-radius:14.4px;border:1px solid #535353;background:#15171c
+}
+.dashboard-preview:nth-child(2){top:17.9028%;left:8.445946%}
+.dashboard-preview img{width:100%;height:auto}
+.dashboard-preview{transition:border-color .2s var(--ease),transform .28s var(--ease)}
+.dashboard-open{
+ position:absolute;display:grid;place-items:center;right:16px;bottom:16px;
+ width:44px;height:44px;border-radius:50%;opacity:0;pointer-events:none;
+ transition:opacity .2s var(--ease)
+}
+.dashboard-open svg{width:20px;height:20px}
+.feedback-group:focus-visible .dashboard-open{opacity:1}
+.feedback-group:focus-visible .dashboard-preview{border-color:#ffffff96}
+@media(hover:hover){
+ #study .study-zoom:hover,#study .study-problems .study-card:hover{border-color:#ffffff52}
+ .feedback-group:hover .dashboard-open{opacity:1}
+ .feedback-group:hover .dashboard-preview{border-color:#ffffff96}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .feedback-group:hover .dashboard-preview{transform:translateY(-3px)}
+}
+@media(hover:none),(pointer:coarse){.dashboard-open{opacity:1}}
+[data-study=deposit] #study .study-problems{padding-top:60px}
+.study-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+#study .study-card{display:flex;flex-direction:column}
+#study .study-problems .study-card{position:relative;cursor:zoom-in;padding-bottom:52px;transition:border-color .2s ease-out}
+#study .study-problems .study-card:focus-within{border-color:#ffffff70}
+.problem-open{width:100%;margin-top:auto;cursor:inherit;border-radius:inherit}
+.problem-open::after{content:'';position:absolute;inset:0;border-radius:inherit}
+#study .issue-number,#study .study-problems h3{font:400 16px/24px Departure,var(--study-text);color:var(--orange);letter-spacing:0}
+.issue-number{margin-bottom:12px}
+#study .study-problems .study-card p{margin-bottom:40px;min-height:60px}
+.early-examples{display:block;width:100%;position:relative;aspect-ratio:280.667/286.89}
+.early-examples.single{width:47.031%;aspect-ratio:132/286}
+.early-screen,.focus-zone{position:absolute;display:block}
+.early-screen{border-radius:18.14% / 8.367%;overflow:hidden;box-shadow:0 0 0 1.5px #535353}
+.early-screen img,.phone-display img{width:100%;height:100%;object-fit:cover}
+.focus-zone{border:1px solid #fac515;border-radius:8px}
+.study-connector{position:absolute;display:block;transform:translateY(-50%);pointer-events:none}
+.study-connector>span{display:block}
+.study-heading+.study-row{margin-top:60px}
+.study-row{display:grid;grid-template-columns:31.48148% minmax(0,1fr);align-items:center;position:relative}
+.study-row+.study-row{margin-top:calc(2 * var(--solution-space))}
+.study-row+.study-row::before{content:'';position:absolute;inset:calc(-1 * var(--solution-space)) 0 auto;height:1px;background:var(--rule)}
+.solution-copy .issue-number{margin-bottom:8px}
+#study .solution-copy h3,#study .study-validation h3{font-size:24px;line-height:36px}
+.solution-copy p{margin-top:10px}
+/* Figures share one grid row. Their measured captions set its height,
+   while links stay anchored to the phones, independent of line wrapping. */
+.board-scroll{min-width:0}
+.solution-strip{--board-size:100%}
+.solution-strip .solution-board{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
+ width:calc(var(--board-size) * var(--board-width) / 740);margin-inline:auto
+}
+.solution-board figure{
+ grid-area:1/1;position:relative;min-width:0;
+ left:calc(100% * var(--frame-x) / var(--board-width));width:calc(100% * var(--frame-w,200) / var(--board-width))
+}
+.board-links{position:absolute;inset:0 0 auto;aspect-ratio:var(--board-width)/421.9;pointer-events:none}
+.board-links .branch-turn{position:absolute;top:100%;left:0;min-height:48px}
+.example-phone{position:relative;aspect-ratio:200/421.9;width:100%;container-type:inline-size}
+button.example-phone{display:block;appearance:none;cursor:zoom-in;border-radius:19.45% / 9.22%}
+button.example-phone>*{pointer-events:none}
+.keyboard button.example-phone:focus-visible{outline-offset:-2px}
+.phone-case{position:absolute;inset:0;opacity:.6}
+.phone-rim,.phone-display,.device-tag{position:absolute}
+.phone-rim{
+ display:block;inset:0 0 auto;height:98.0647%;border-radius:19.4555% / 9.405%;
+ background:url(silver.webp) 40% 68.421%/101.96078% 101.8009% no-repeat
+}
+.phone-rim.lower{inset:auto 0 0;height:82.006%;background-position:40% 96.884%;background-size:101.96078% 121.846%}
+.phone-display{overflow:hidden;border-radius:17.193% / 7.94%;background:#070707}
+.device-tag{
+ background:#4b1f07;display:flex;align-items:center;justify-content:center;
+ color:var(--ink);font:500 clamp(8px,5cqw,10px)/1.4 "PingFang HK",var(--study-text);
+ white-space:nowrap;text-align:center;letter-spacing:-.23px
+}
+.device-tag .copy-zh{writing-mode:vertical-rl;letter-spacing:.4em;text-indent:.4em}
+.device-tag .copy-en{writing-mode:vertical-rl;letter-spacing:0}
+/* Featured and additional work share one caption scale, independent of the device. */
+#study :is(.study-board,.work-board) figcaption{
+ margin:16px auto 0;text-align:center;text-wrap:balance;overflow-wrap:anywhere;
+ color:var(--study-caption);font:400 14px/20px var(--study-text)
+}
+:root[data-study].study-compact{--end-gap:104px}
+.study-compact #study :is(.study-board,.work-board) figcaption{margin-top:12px;font-size:12px;line-height:16px}
+.study-row.progress-row{display:block}
+#study .deposit-progress{
+ list-style:none;position:relative;display:grid;grid-template-columns:repeat(4,1fr);width:88.888889%;
+ margin:80px auto 0
+}
+.deposit-progress li{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center}
+.stage-track{
+ position:absolute;background:#535353;left:calc(50% + 12px);top:11.5px;
+ height:1px;width:calc(100% - 24px);transform-origin:top left
+}
+@keyframes study-stage-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes study-link-across{from{transform:scaleX(0)}}
+@keyframes study-link-down{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ .progress-running .stage-caption{
+  animation:study-stage-in 220ms var(--ease) calc(var(--stage) * 260ms) backwards
+ }
+ .progress-running .stage-track{
+  animation:study-link-across 200ms ease-out calc(var(--stage) * 260ms + 60ms) backwards
+ }
+}
+.deposit-progress .example-phone{width:83.33333%;margin-top:40px}
+.stage-caption{text-align:center;flex:1}
+.stage-node{display:grid;place-items:center;position:relative;width:24px;height:24px;margin:0 auto 16px;background:var(--paper)}
+.deposit-progress li:not(:last-child) .stage-node::before{content:'';width:12px;height:12px;background:#2e90fa;border-radius:50%}
+.flow-slot{display:flex;align-items:center;justify-content:center;flex:none}
+.study-flow .flow-slot{justify-content:flex-start;margin:16px 0 32px}
+.study-flow .flow-slot + .study-zoom{margin-top:0}
+/* All four Figma actions share the same resting, focus and pressed colours. */
+.flow-slot>.study-flow-link{
+ --link-blue:#79b8ff;
+ display:inline-flex;align-items:center;position:relative;gap:4px;
+ height:26px;font:500 16px/24px var(--study-text);letter-spacing:-.23px;color:var(--link-blue);white-space:nowrap;
+ --link-ease:cubic-bezier(.22,.69,.24,1);transition:color .2s var(--link-ease)
+}
+/* Keep a 44px hit area around the 26px visual control. */
+.study-flow-link :is(.copy-zh,.copy-en){color:inherit}
+.study-flow-link .copy-zh{min-width:80px;text-align:center}
+.study-flow-link::before{content:'';position:absolute;inset:-9px 0}
+.study-flow-link::after{
+ content:'';position:absolute;inset-inline:0;top:calc(100% + 2px);height:1px;
+ background:currentColor;opacity:.7;pointer-events:none;transform:scaleX(0);transform-origin:left;
+ transition:transform .2s var(--link-ease),opacity .1s
+}
+.study-flow-link svg{width:20px;height:20px}
+.study-flow-link svg:first-child{border-radius:5px;background:#fafafa;transition:background-color .1s}
+.study-flow-link svg:last-child path{fill:currentColor}
+@media(hover:hover){
+ .study-flow-link:hover{color:white}
+ .study-flow-link:hover::after{transform:scaleX(1)}
+}
+.study-flow-link:focus-visible{color:white}
+.study-flow-link:focus-visible::after{transform:scaleX(1)}
+.flow-slot .study-flow-link:focus-visible{outline:2px solid var(--link-blue);outline-offset:4px;border-radius:4px}
+.study-flow-link:is(.pressed,:active){color:#b1b1b6;transition:none}
+.study-flow-link:is(.pressed,:active)::after{transform:scaleX(1);opacity:.43;transition:none}
+.study-flow-link:is(.pressed,:active) svg:first-child{background:#bdbdbf;transition:none}
+#study .study-stats{display:grid;position:relative;gap:60px}
+#study .study-stat h3{margin-bottom:8px}
+.study-stat-value{
+ display:flex;align-items:center;gap:8px;font:700 40px/56px "TikTok Sans",sans-serif;
+ font-variation-settings:"opsz" 36;color:var(--orange);letter-spacing:-.23px;white-space:nowrap
+}
+.study-stat .study-arrow{width:32px}
+.count-holder{display:grid}
+.count-holder>*{grid-area:1/1;font-weight:inherit}
+.count-holder>span{visibility:hidden}
+.count-holder>b{width:0;display:block;overflow:visible}
+.activation-impact{display:grid;grid-template-columns:33.333333% minmax(0,1fr);gap:3.703704%;align-items:center}
+#study .activation-impact .study-stats{margin-top:80px;grid-template-columns:auto 1fr;column-gap:0}
+.activation-impact .study-stat:first-child{grid-column:1/-1}
+.activation-impact .study-stat:last-child{margin-left:80.5px}
+.activation-impact .study-stat{display:flex;flex-direction:column;white-space:nowrap}
+.activation-impact .study-stat-value{margin-top:auto}
+.activation-funnel{min-width:0}
+.conversion{text-align:center;margin-bottom:18.889px}
+.conversion strong{font:700 40px/52px "TikTok Sans",sans-serif;font-variation-settings:"opsz" 36}
+.conversion p{font-size:15.111px;line-height:23px;letter-spacing:-.217px}
+#study .study-validation{border-top:1px solid var(--rule);padding:59px 0 80px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;align-items:center}
+.study-validation p{margin-top:16px}
+.study-validation dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:28px;letter-spacing:0}
+#study .study-validation dt,#study .study-validation dd{color:#f4f4f4}
+.study-validation dd{font-weight:500;text-align:right}
+.study-validation em{font-style:normal;color:var(--orange)}
+.study-validation dl>div+div{margin-top:19.5px;border-top:1px solid var(--rule);padding-top:19.5px}
+[data-study=deposit] .study-impact .study-stats{margin-top:80px;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+@media(min-width:1200px){
+ [data-study=deposit] #study .study-stats{gap:80px}
+ [data-study=deposit] #study .study-stat+.study-stat::before{left:-40.5px}
+}
+[data-study=deposit] .study-stat{position:relative}
+[data-study=deposit] .study-stat+.study-stat::before{content:'';position:absolute;inset:0 auto 0 -30.5px;width:1px;background:var(--rule)}
+[data-study=deposit] .study-stat-value{font-size:64px;line-height:83px;justify-content:center}
+[data-study=deposit] .study-stat p{margin-top:8px}
+[data-study=deposit] .study-stat .study-arrow{width:48px}
+[data-study=activation] #study .study-reflections{padding-top:120px}
+.lesson-icon{width:24px;height:24px;margin-bottom:24px}
+#study .study-reflections .study-card{min-height:226px;border:0;padding:calc(var(--panel-pad) + 1px)}
+
+
+/* The viewer uses SVG geometry and progressive detail for the analysis image.
+   Its size changes in layout, so zoom never scales a cached thumbnail. */
+.waiting-entry{opacity:0}
+.study-viewer{
+ position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;
+ --viewer-edge:clamp(8px,5vw - 12px,60px);--viewer-gap:40px;--viewer-bleed:0px;
+ margin:0;border:0;overflow:hidden;overscroll-behavior:none;touch-action:none;
+ padding:calc(max(var(--viewer-gap),env(safe-area-inset-top,0px) + 8px) + var(--viewer-bleed))
+         calc(max(var(--viewer-gap),env(safe-area-inset-right,0px) + 8px) + var(--viewer-bleed))
+         calc(max(var(--viewer-gap),env(safe-area-inset-bottom,0px) + 8px) + var(--viewer-bleed))
+         calc(max(var(--viewer-gap),env(safe-area-inset-left,0px) + 8px) + var(--viewer-bleed));
+ color:var(--ink);background:#080809;user-select:none;cursor:zoom-out
+}
+/* Allow for the 1.5px outside stroke of featured problem screens. */
+.study-viewer:has(.early-screen){--viewer-bleed:2px}
+.study-compact .study-viewer{--viewer-gap:16px}
+@media(max-height:540px){
+ .study-viewer{--viewer-gap:16px}
+}
+.study-viewer::backdrop{background:transparent}
+.study-viewer>button{
+ position:absolute;z-index:2;display:grid;place-items:center;
+ width:44px;height:44px;border-radius:50%
+}
+.study-viewer>button svg{width:16px;height:16px}
+.viewer-close,.viewer-next{right:max(var(--viewer-edge),env(safe-area-inset-right,0px) + 8px)}
+.viewer-close{top:max(clamp(12px,2.5vmin,20px),env(safe-area-inset-top,0px) + 8px)}
+.viewer-prev,.viewer-next{top:calc(50% - 22px)}
+.viewer-prev{left:max(var(--viewer-edge),env(safe-area-inset-left,0px) + 8px)}
+.viewer-next svg{transform:rotate(180deg)}
+/* No transparent control strip over the artwork. Only the circular buttons
+   and the image itself receive pointer events. */
+.viewer-window{position:absolute;pointer-events:none}
+.magnified .viewer-window{overflow:hidden;overflow:clip}
+.viewer-plane{
+ position:absolute;pointer-events:auto;cursor:zoom-in;container-type:inline-size;
+ touch-action:none;font-family:var(--study-text);line-height:1.43
+}
+.study-viewer.magnified .viewer-plane{cursor:grab}
+.study-viewer.magnified .viewer-plane:active{cursor:grabbing}
+.viewer-plane .analysis-notes{margin-top:.9625cqw;font-size:1.38067cqw;line-height:1.9724cqw;letter-spacing:-.02268cqw}
+.viewer-plane>.early-screen{position:relative;width:100%;aspect-ratio:393/852}
+.viewer-plane>.early-screen img{object-fit:contain}
+html:lang(en) .study-heading h1{font-size:clamp(42px,4.2vw,62px);line-height:1.15}
+html:lang(en) #study .study-heading h2{font-family:"TikTok Sans",sans-serif;font-variation-settings:"opsz" 36;font-weight:600}
+html:lang(en) .study-facts{font-family:"TikTok Sans",var(--study-text)}
+html:lang(en) .device-tag{min-height:10.9%}
+html:lang(en) #study .activation-impact .study-stats{column-gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+html:lang(en) .activation-impact .study-stat{white-space:normal}
+html:lang(en) .activation-impact .study-stat:last-child{margin-left:0}
+html:lang(en) .activation-impact .study-stat h3{min-height:48px}
+html:lang(en) .activation-impact .study-stat:first-child h3{min-height:24px}
+@media(min-width:761px){html:lang(en) .stage-caption{padding-inline:6px}}
+html:lang(en) .study-analysis .analysis-notes{grid-template-columns:18% 21%}
+html:lang(en) .viewer-plane .analysis-notes{grid-template-columns:18% 21%}
+html:lang(en) #study .study-problems h3,html:lang(en) #study .issue-number{font-size:15px}
+html:lang(en) .study-card p{line-height:21px}
+html:lang(en) #study .lead-copy>p{max-width:min(100% - 48px,565px)}
+html:lang(en) .study-validation dd{font-size:15px}
+a.hit{font-family:var(--controls)}
+@media(max-width:1199px){
+ :root[data-study]{--study-pad:68px}
+ .study-lead{grid-template-columns:minmax(0,1fr) 34%;min-height:800px;padding-block:136px 68px}
+ .lead-copy{padding-top:68px}
+ .study-heading h1{font-size:clamp(42px,5.05vw,60px);line-height:1.3}
+ #study .study-panel{--panel-pad:24px;border-radius:26px}
+ #study .study-problems .study-card{padding-bottom:40px}
+ .study-cards{gap:16px}
+ .study-validation dl>div{font-size:15px}
+ [data-study=deposit] .study-stat-value{font-size:56px}
+ .activation-impact{grid-template-columns:38% 1fr;gap:2%}
+ .activation-impact .study-stat:last-child{margin-left:0}
+ .activation-impact .study-stat{white-space:normal}
+ @media(min-width:1024px){
+  #study .activation-impact .study-stats{
+   grid-template-columns:max-content minmax(0,1fr);column-gap:clamp(24px,100vw - 1000px,56px)
+  }
+ }
+ #study .study-stats{gap:40px}
+ [data-study=deposit] .study-stat+.study-stat::before{left:-20.5px}
+}
+@media(max-width:1023px){
+ :root[data-study]{--solution-space:48px}
+ html[data-study]{scrollbar-width:auto}
+ html[data-study]::-webkit-scrollbar{display:block}
+ /* Keep the original native scrollbar without moving the shared controls. */
+ [data-study] :is(.mast,.status){width:100vw}
+ .study-lead{min-height:auto;align-items:center;padding-block:130px 60px}
+ .lead-copy{padding:24px 0}
+ #study .study-facts{margin-top:52px}
+ .study-facts>div{padding-block:18px}
+ .study-facts>div:nth-child(2n){padding-left:16px}
+ .study-facts>div:nth-child(2n+1){padding-right:16px}
+ [data-study=deposit] .study-context{grid-template-columns:44% 52%}
+ .feedback-group{width:100%}
+ .study-heading h2,html:lang(en) .study-heading h2{font-size:34px;line-height:1.4}
+ #study .study-panel{--panel-pad:20px}
+ .early-examples{width:98%}
+ .early-examples.single{width:46%}
+ .analysis-notes{grid-template-columns:20% 25%;font-size:13px}
+ #study .solution-copy h3,#study .study-validation h3{font-size:22px;line-height:1.45}
+ .study-row{grid-template-columns:32% 68%}
+ .activation-impact{grid-template-columns:1fr}
+ #study .activation-impact .study-stats,html:lang(en) #study .activation-impact .study-stats{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:48px 0
+ }
+ html:lang(en) .activation-impact .study-stat h3,html:lang(en) .activation-impact .study-stat:first-child h3{min-height:48px}
+ .activation-impact .study-stat:first-child{grid-column:auto}
+ .activation-impact .study-stat:last-child{margin-left:0}
+ .activation-funnel{width:min(100%,680px);margin:auto}
+ #study .study-validation{grid-template-columns:1fr;gap:36px;padding-block:48px 54px}
+ [data-study=activation] #study .study-reflections{padding-top:68px}
+ [data-study=deposit] .study-stat-value{font-size:5.3vw;line-height:1.35}
+ [data-study=deposit] .study-stat .study-arrow{width:4vw}
+ #study .deposit-progress{width:94%}
+ .stage-caption{padding-inline:5px}
+ .stage-caption p{font-size:13px}
+}
+@media(max-width:900px){
+ .study-hero .lead-copy>p{max-width:94%}
+ #study .study-facts{font-size:14px}
+ .study-facts .hero-stat{font-size:14px;gap:1px}
+ .study-facts .study-arrow{width:12px}
+ .study-hero .lead-copy h1{font-size:43px}
+ .study-card h3{overflow-wrap:anywhere}
+ .study-cards{gap:12px}
+ #study .study-problems h3,#study .issue-number{font-size:15px}
+ .study-row:not(.progress-row){display:block}
+ .solution-copy{max-width:650px}
+ .board-scroll{margin:36px auto 0;max-width:690px}
+}
+/* Preserve the tall desktop composition. On short displays reserve room
+   for the dots, bottom controls and their hit areas inside the viewport. */
+@media(min-width:761px) and (max-height:875px){
+ .study-lead{min-height:auto;padding-block:clamp(92px,16svh,140px) 96px}
+ .lead-copy{padding:clamp(14px,6svh,52px) 0 0}
+ #study .study-device{width:min(100%,300px,max(180px,(84svh - 108px) * 300 / 613.256))}
+ #study .study-facts{margin-top:clamp(30px,6svh,52px)}
+ .study-facts>div{padding-block:clamp(12px,2.4svh,21px)}
+}
+@media(min-width:761px) and (max-height:740px){
+ .study-lead{padding-top:100px}
+ .lead-copy{padding-top:20px}
+ #study .study-facts{margin-top:32px}
+ .study-facts>div{padding-block:14px}
+}
+@media(max-width:760px){
+ :root[data-study]{--study-pad:52px;--study-gutter:clamp(18px,5.2vw,32px);--solution-space:40px}
+ .study-hero .study-lead{display:flex;flex-direction:column;align-items:flex-start;padding-block:128px 36px;gap:48px}
+ .lead-copy{width:100%;padding:0}
+ .study-heading h1,html:lang(en) .study-heading h1,.study-hero .lead-copy h1{
+  font-size:clamp(34px,9.7vw,52px);line-height:1.25;letter-spacing:-.3px
+ }
+ .study-heading h2,html:lang(en) #study .study-heading h2{font-size:clamp(27px,7.4vw,34px);line-height:1.36}
+ .study-eyebrow{font-size:13px}
+ #study .study-facts{margin-top:38px;width:min(100%,440px);grid-template-columns:minmax(0,2fr) minmax(0,3fr);row-gap:0}
+ .study-facts>div{padding-block:16px}
+ .study-facts>div:nth-child(2n){padding-left:12px}
+ .study-facts>div:nth-child(2n+1){padding-right:12px}
+ .study-facts dt{font-size:13px}
+ .study-facts dd{line-height:21px}
+ .study-hero .lead-copy>p,html:lang(en) #study .lead-copy>p{max-width:100%}
+ #study .study-device{align-self:center;width:min(68vw,282px)}
+ .study-light:not(.live){--area:radial-gradient(ellipse 52% 8% at 100% 0%,black,transparent 99%),
+   radial-gradient(ellipse 23% 19% at 0% 76%,black,transparent 99%)}
+ .study-cards,[data-study=deposit] .study-context{grid-template-columns:1fr;gap:18px}
+ .study-cards,#study .study-analysis{margin-top:28px}
+ .study-analysis .analysis-notes,html:lang(en) .study-analysis .analysis-notes{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;line-height:1.5;font-size:12px
+ }
+ .study-analysis .analysis-notes strong{margin-bottom:4px}
+ .feedback-points{margin-top:28px}
+ .feedback-group{margin-top:16px;max-width:530px}
+ .dashboard-preview{border-radius:10px}
+ #study .study-panel{border-radius:24px;--panel-pad:24px}
+ #study .study-problems .study-card{padding-bottom:36px}
+ #study .study-problems .study-card p{min-height:0;margin-bottom:30px}
+ #study .study-problems h3,#study .issue-number{font-size:16px}
+ .early-examples{width:min(96%,300px)}
+ .early-examples.single{width:min(47%,141px)}
+ #study .study-reflections .study-card{min-height:0}
+ .lesson-icon{margin-bottom:18px}
+ .study-heading+.study-row{margin-top:38px}
+ .study-row .board-scroll{margin-top:28px}
+ #study .study-validation{gap:24px;padding-block:38px}
+ #study .study-validation dd{font-size:14px}
+ .study-validation dl>div{font-size:14px;line-height:22px;align-items:start;justify-content:space-between}
+ .study-validation dl>div+div{margin-top:15px;padding-top:15px}
+ .study-validation dt{min-width:5em}
+ #study .deposit-progress{margin-top:44px;width:100%;grid-template-columns:1fr;gap:36px;max-width:480px}
+ .deposit-progress li{display:grid;grid-template-columns:48% 43%;justify-content:space-between;position:relative;align-items:start}
+ .deposit-progress .stage-caption{position:relative;display:block;padding:10px 0 0 30px;text-align:left}
+ .deposit-progress .stage-node{position:absolute;left:0;top:10px}
+ .deposit-progress .example-phone{margin:0;width:100%}
+ .deposit-progress .device-tag{left:-15%!important}
+ .stage-track{left:11.5px;top:34px;bottom:-46px;width:1px;height:auto}
+ .progress-running .stage-track{animation-name:study-link-down}
+ .study-stats .study-stat h3,.study-stat p{font-size:14px;line-height:20px}
+ [data-study=deposit] .study-impact .study-stats{margin-top:40px;grid-template-columns:1fr;text-align:left;gap:48px}
+ [data-study=deposit] .study-stat+.study-stat::before{inset:-24px 0 auto;height:1px;width:auto}
+ [data-study=deposit] .study-stat-value{font-size:50px;justify-content:flex-start}
+ [data-study=deposit] .study-stat .study-arrow{width:36px}
+ #study .activation-impact .study-stats,html:lang(en) #study .activation-impact .study-stats{grid-template-columns:1fr 1fr;margin:32px 0 44px;row-gap:24px}
+ .activation-impact .study-stat:first-child{grid-column:1/-1}
+ html:lang(en) .activation-impact .study-stat:first-child h3{min-height:unset}
+ .activation-impact .study-stat-value{font-size:clamp(29px,7.25vw,40px);line-height:1.25;gap:5px}
+ .activation-impact .study-stat .study-arrow{width:clamp(22px,6vw,32px)}
+ .conversion strong{font-size:34px;line-height:42px}
+ .conversion p{font-size:14px}
+ .conversion{margin-bottom:14px}
+ [data-study=activation] #study .study-reflections{padding-top:54px}
+}
+@media(max-width:700px){
+ [data-study] .study-back{width:38px;height:38px;margin-right:14px}
+ /* Only the wordmark may shrink if the return button needs extra room. */
+ [data-study] .logo{container-type:inline-size;width:min(10.8em,100% - 6px);justify-content:flex-start}
+ [data-study] .logo>span{font-size:min(1em,9.25cqw)}
+ [data-study] .study-next{margin-right:clamp(6px,2.8vw,16px);padding-inline:3px}
+}
+@media(max-width:599px){
+ [data-study] .study-back{height:34px;width:34px;margin-right:10px}
+ [data-study] .study-device{width:min(68vw,262px)}
+ #study .study-zoom{padding:14px;border-radius:17px}
+ /* At phone widths reserve the first callout's space on both sides of
+    the pair. The scrolling triple uses the same scale as the pair. */
+ .solution-strip{--board-size:min(640px,100% * 740 / 506)}
+ .board-scroll.count-3{overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+ .board-scroll.count-3::-webkit-scrollbar{display:none}
+ .count-3 .solution-board figure{scroll-snap-align:center}
+ .device-tag{font-size:clamp(8px,6cqw,10px)}
+ .device-tag .copy-zh{letter-spacing:.17em;text-indent:.17em}
+ html:lang(en) .device-tag{min-height:14%}
+}
+@media(max-width:374px){
+ html:lang(zh) #study .activation-impact .study-stats{grid-template-columns:max-content minmax(0,1fr);column-gap:12px}
+ .activation-impact .study-stat h3{text-wrap:balance}
+ [data-study] .study-back{width:30px;height:30px;margin-right:7px}
+ .study-facts>div:nth-child(2n){padding-left:10px}
+ .study-facts>div:nth-child(2n+1){padding-right:6px}
+ .study-hero .study-lead{padding-top:104px}
+}
+@media(prefers-reduced-motion:reduce){
+ .study-back,.viewer-close,#study .study-zoom,.dashboard-preview,.dashboard-open,
+ .study-flow-link,.study-flow-link::after,.study-flow-link svg:first-child,.study-dots button::before,[data-study] .study-next{transition:none}
+ .waiting-entry{opacity:1}
+ .study-light:not(.live)::before,.study-light:not(.live)::after{transition:none;translate:none}
+}
+
+
+/* The exported Chinese title uses a heavier fallback than the browser's
+   PingFang face. Keep the actual text selectable beneath its exact glyphs. */
+.title-zh{display:block;position:relative;width:max-content;max-width:100%;white-space:nowrap}
+.title-zh>span{color:transparent}
+.title-ink{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;fill:currentColor;stroke:none}
+@media(forced-colors:active){.title-ink{display:none}.title-zh>span{color:inherit}}
+@media(min-width:1024px){
+ html:lang(zh) #study .study-facts{grid-template-columns:169px 203px}
+ html[data-study=deposit]:lang(zh) #study .study-facts{grid-template-columns:169px 253px}
+}
+
+/* The English step labels remain above the same region at every detail level. */
+.analysis-tiles{
+ position:absolute;inset:0;pointer-events:none;display:grid;
+ grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))
+}
+.analysis-tiles span{min-width:0;min-height:0}
+.analysis-tiles img{width:100%;height:100%;aspect-ratio:auto;opacity:0}
+.analysis-tiles img.ready{opacity:1}
+html:lang(en) .analysis-tiles{clip-path:inset(21.6% 0 0)}
+html:lang(en) .analysis-tiles img{clip-path:none}
+
+/* Project request failure only. No change to the page flow or fixed controls. */
+.study-error{
+ position:fixed;z-index:15;left:50%;transform:translateX(-50%);
+ bottom:calc(var(--status-offset) + var(--status-safe) + var(--status-font) * 1.5 + 18px);
+ width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;
+ padding:6px 4px 6px 16px;gap:4px;border-radius:16px;background:#26262a;color:var(--ink);
+ box-shadow:0 6px 28px #0005;font:400 14px/1.45 var(--controls)
+}
+.study-error button{min-height:44px;flex:none;display:grid;place-items:center}
+.study-retry{color:var(--orange);font-weight:600;padding:0 8px;margin-left:4px}
+.study-error-close{width:44px}
+.study-error-close .ic{width:18px;height:18px}
+
+/* Keep the existing rounded screen box visible during a fast sideways swipe. */
+@media(max-width:760px){
+  .work-before .work-scroll .work-device.preview-pending{background-color:var(--rule)}
+}

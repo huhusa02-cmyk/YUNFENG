@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-edition="062" data-revision="1" data-hover="d">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<title>YUNFENG.DESIGN — Yunfeng Hu · Product Designer</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="assets/Yunfeng-Mark.svg?v=058">
+<script>
+// Resolve the locale before any translatable markup is parsed.
+const localeKey = 'yunfeng.language';
+const initialLocale = (() => {
+  const valid = value => value === 'zh' || value === 'en';
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (valid(requested)) return requested;
+  try {
+    const saved = localStorage.getItem(localeKey);
+    if (valid(saved)) return saved;
+  } catch {} // Browsing without storage still works through the address bar.
+  return 'en';
+})();
+const homeTitle = () => document.documentElement.lang === 'en'
+  ? 'YUNFENG.DESIGN — Yunfeng Hu · Product Designer'
+  : 'YUNFENG.DESIGN — 胡云峰 · 产品设计师';
+if (initialLocale === 'zh') {
+  document.documentElement.lang = 'zh-Hans';
+  document.title = homeTitle();
+} else {
+  document.documentElement.classList.add('loading-translation');
+}
+// Both first paint and in-document navigation use this same route list.
+const moreStudyIds = ['gold-position','funding','design-system','accounts','perpetual','withdrawal','verification','insights','xme','thinkbit','haohaozhu'];
+function studyKey(hash = location.hash) {
+  const key = hash.slice(1);
+  return key === 'activation' || key === 'deposit' || moreStudyIds.includes(key) ? key : '';
+}
+// Local files use the normal CSS font request. A CORS font preload
+// is appropriate for HTTP origins only.
+if (location.protocol !== 'file:') {
+  const font = document.createElement('link');
+  Object.assign(font, {rel:'preload', as:'font', type:'font/woff2', crossOrigin:'anonymous', href:'assets/TikTokSans-Core.woff2'});
+  document.head.append(font);
+}
+const initialStudy = studyKey();
+if (initialStudy) document.documentElement.dataset.study = initialStudy;
+// Direct links to More Work have a static backdrop and need no WebGL assets.
+function featuredLightScript() {
+  const loaded = document.getElementById('featured-light');
+  if (loaded) return loaded;
+  const script = document.createElement('script');
+  script.id = 'featured-light';
+  script.src = 'cases/grainient.js?v=056';
+  script.onerror = () => script.remove();
+  document.head.append(script);
+  return script;
+}
+// Classic scripts also work when the downloaded portfolio is opened as a file.
+// Share in-flight scripts across navigation and only warm the matching cards.
+const caseScripts = new Map(), caseRequests = new Map(), loadedStudies = new Set();
+const studyGroup = key => key === 'design-system' ? 'system' : moreStudyIds.includes(key) ? 'more' : 'featured';
+const studiesReady = key => loadedStudies.has(studyGroup(key));
+function prepareStudies(key) {
+  const group = studyGroup(key);
+  if (caseRequests.has(group)) return caseRequests.get(group);
+  const files = ['links.js','art.js?v=059','layout.js?v=059','more.js?v=059','media.js?v=058'];
+  if (group === 'featured') files.push('content.js?v=056');
+  else files.push('more-content.js?v=062','more-art.js?v=058');
+  if (group === 'system') files.push('design-system.js?v=059','alert-demo.js?v=059');
+  const load = file => {
+    if (!caseScripts.has(file)) caseScripts.set(file, new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.async = false;
+      script.src = 'cases/' + file;
+      script.onload = () => resolve();
+      script.onerror = () => { caseScripts.delete(file); script.remove(); reject(); };
+      document.head.append(script);
+    }));
+    return caseScripts.get(file);
+  };
+  const request = Promise.all(files.map(load)).then(() => {
+    loadedStudies.add(group);
+    return true;
+  }, () => {
+    caseRequests.delete(group);
+    return false;
+  });
+  caseRequests.set(group, request);
+  return request;
+}
+const initialRequest = initialStudy ? prepareStudies(initialStudy) : null;
+if (location.hash === '#work') prepareStudies('activation');
+else if (location.hash === '#more') prepareStudies(moreStudyIds[0]);
+// Let native fragment navigation settle before observing distant assets.
+function afterLanding(start) {
+  const schedule = () => requestAnimationFrame(() => requestAnimationFrame(start));
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', schedule, {once:true});
+  else schedule();
+}
+// On direct loads and reloads, align Work, About and desktop More Work.
+// Cancel on user input and leave history traversal to the browser.
+function settleHomeFragment(hash) {
+  const desktopMore = hash === '#more' && matchMedia('(min-width:64rem)').matches;
+  if (hash !== '#work' && hash !== '#about' && !desktopMore) return;
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav?.type === 'back_forward' || (!nav && performance.navigation?.type === 2)) return;
+  const guard = new AbortController();
+  const cancel = () => guard.abort();
+  for (const event of ['wheel','touchstart','pointerdown','keydown','pagehide','popstate',
+                       'hashchange','portfolio:section','portfolio:view','portfolio:language']) {
+    addEventListener(event, cancel, {passive:true, signal:guard.signal});
+  }
+  function align() {
+    if (guard.signal.aborted) return;
+    cancel();
+    if (location.hash !== hash || document.documentElement.dataset.study) return;
+    const section = document.querySelector(hash);
+    const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+    if (Math.abs(section.getBoundingClientRect().top - margin) > 1) {
+      section.scrollIntoView({block:'start', behavior:'instant'});
+    }
+  }
+  addEventListener('load', () => document.fonts.ready.then(() => afterLanding(align)),
+                   {once:true, signal:guard.signal});
+}
+settleHomeFragment(location.hash);
+const middleSection = hash => ['#work','#more','#about','#experience'].includes(hash);
+const firstScene = !initialStudy && !middleSection(location.hash);
+if (!firstScene) document.documentElement.classList.add('scene-pending');
+if (initialStudy && !moreStudyIds.includes(initialStudy)) featuredLightScript();
+if (firstScene && location.protocol !== 'file:') {
+  const scripts = ['assets/scene.js?v=056','hero.js?v=058'];
+  if (location.hash === '#contact') scripts.push('assets/hey.js?v=056');
+  for (const href of scripts) {
+    const preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'script';
+    preload.href = href;
+    document.head.append(preload);
+  }
+}
+</script>
+<link rel="stylesheet" href="style.css?v=060">
+<link rel="stylesheet" href="cases/study.css?v=060">
+<link rel="stylesheet" href="cases/more.css?v=058">
+<link rel="stylesheet" href="cases/design-system.css?v=058">
+<style>.loading-translation [data-en]{visibility:hidden}</style>
+</head>
+<body>
+<div id="startup" hidden aria-hidden="true">
+ <div class="load-track"><div class="load-fill"></div></div>
+</div>
+<script src="startup.js?v=056"></script>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="dl" viewBox="0 0 16 16"><path d="M8 1.7v8.2m-3.6-3.6L8 10l3.6-3.7M2 12v2h12v-2"/></symbol>
+ <symbol id="pages" viewBox="0 0 16 16"><rect x="6" y="6" width="8" height="8" rx="1"/><path d="M10 4V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></symbol>
+ <symbol id="check" viewBox="0 0 16 16"><path d="m2 8 4 4 8-8"/></symbol>
+ <symbol id="close" viewBox="0 0 16 16"><path d="m3 3 10 10M3 13 13 3"/></symbol>
+</svg>
+<div class="lights top-bg" aria-hidden="true"><canvas></canvas></div>
+<div class="gridlines" aria-hidden="true"><div><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i></div></div>
+<header class="mast">
+ <div class="wrap bar">
+  <button type="button" class="study-back glass glass-action" aria-label="返回精选作品">
+   <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M16 10H4m5.5-5.5L4 10l5.5 5.5"/></svg>
+  </button>
+  <a href="#home" class="logo" aria-label="YUNFENG.DESIGN"><span>YUNFENG</span><span>.DESIGN</span></a>
+  <nav class="seg nav glass" aria-label="主导航"><i class="slide"></i>
+   <a href="#home" aria-current="location" data-en="Home">首页</a>
+   <a href="#work" data-en="Work">作品</a>
+   <a href="#about" data-en="About">个人介绍</a>
+   <a href="#contact" data-en="Contact">联系我</a>
+  </nav>
+  <div class="tools">
+   <div class="language"><button lang="en" aria-label="English" aria-pressed="true">EN</button><i aria-hidden="true"></i><button lang="zh-Hans" aria-label="中文" aria-pressed="false">中</button></div>
+   <button class="sound" type="button" aria-label="Sound on, click to pause" aria-pressed="true" aria-keyshortcuts="S"><span aria-hidden="true" class="mono">SOUND[|]</span></button>
+   <a class="nav-cv download" href="assets/cv.pdf?v=058" download="Hu-Yunfeng-CV-ZH.pdf" aria-label="Download CV">
+    <span class="cv-full" data-en="Download CV">下载简历</span><span class="cv-short" data-en="CV">简历</span><span class="cv-arrow" aria-hidden="true">↓</span>
+   </a>
+  </div>
+ </div>
+</header>
+<main id="portfolio">
+ <section id="home" class="hero wrap">
+  <div class="intro">
+   <p><span data-en="Yunfeng Hu">胡云峰</span><br><span data-en="Product Designer">产品设计师</span></p>
+   <p class="mono"><span>FINTECH</span><br><span>&amp; WEB3</span></p>
+   <p class="mono service"><span data-en="I’m a product designer with over a decade of experience.">我是一名拥有十余年经验的产品设计师</span><br><span data-en="I work on user growth, account management, money movement and trading for fintech and Web3 products.">专注于金融科技与 Web3 领域，主要负责用户增长、账户管理、资金流转与交易体验设计。</span></p>
+  </div>
+  <div class="sculpture" aria-hidden="true"><span class="cursor"></span></div>
+  <div class="pitch">
+   <h1><span>I BRING</span> <span>CLARITY &amp; CRAFT</span> <span>TO FINTECH</span></h1>
+  </div>
+ </section>
+ <section id="work" class="wrap section">
+  <h2 data-en="Selected Work">精选作品</h2>
+  <div class="featured deck"></div>
+ </section>
+ <section class="wrap section" id="more">
+  <div class="more-head">
+   <h2 data-en="More Work">更多作品</h2>
+   <div class="seg filters" role="group" aria-label="作品分类">
+    <i class="slide"></i><button aria-pressed="true" data-en="All">全部</button><button aria-pressed="false" data-en="Trading">交易</button><button aria-pressed="false" data-en="Assets &amp; accounts">资产与账户</button><button aria-pressed="false" data-en="Design practice">设计实践</button>
+   </div>
+  </div>
+  <div class="gallery"><div class="collection deck" id="collection"></div></div>
+  <span class="sr" id="results" aria-live="polite"></span>
+ </section>
+ <section class="wrap section split" id="about">
+  <h2 data-en="About Me">关于我</h2>
+  <div class="bio"></div>
+ </section>
+ <section class="wrap section split" id="experience">
+  <h2 data-en="Experience">经历</h2>
+  <div class="roles"></div>
+ </section>
+ <section class="wrap contact" id="contact">
+  <div class="contact-body">
+   <h2 data-en="Looking for a|product designer?|Let's talk">在找产品设计师？<br>我们聊聊吧</h2>
+   <div class="actions">
+    <a class="pill primary download" download="Hu-Yunfeng-CV-ZH.pdf" href="assets/cv.pdf?v=058"><svg class="ic contact-icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M2.414 14.563v3.375h15.175v-3.375M10.002 2.063v11.425M5.127 8.663l4.875 4.875 4.875-4.875"/></svg><span data-en="Download CV">下载简历</span></a>
+    <button type="button" class="pill glass copy" aria-label="复制邮箱 huhusa01@gmail.com">
+     <span class="address"><svg class="ic contact-icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M5 12.5H2.5v-10h10V5M7.5 7.5h10v10h-10Z"/></svg>huhusa01@gmail.com</span>
+     <span class="success" aria-hidden="true"><svg class="ic"><use href="#check"/></svg><span class="confirmation" lang="en">Copied!</span></span>
+    </button>
+   </div>
+  </div>
+  <div class="hey-slot" aria-hidden="true"></div>
+ </section>
+</main>
+<main id="study" tabindex="-1" hidden></main>
+<footer class="status mono">
+ <div class="wrap row">
+  <span class="city"><span>BEIJING, CN   UTC+8</span><span>BEIJING</span></span>
+  <a class="position" href="#work"><span>SCROLL</span><span class="cv-arrow" aria-hidden="true">↓</span></a>
+  <span class="xy" aria-hidden="true">0720 X 0450 Y</span>
+  <a class="study-next" href="#deposit" inert><span data-en="Next project">下个项目</span><span aria-hidden="true">→</span></a>
+  <svg class="globe" viewBox="2 1 44 22" aria-hidden="true">
+   <ellipse cx="24" cy="12" rx="22" ry="11"/>
+   <path d="M2 12H46"/>
+   <g id="meridians" transform="translate(24 12)"></g>
+  </svg>
+ </div>
+</footer>
+<div class="scroll-rail shown" role="scrollbar" tabindex="0" aria-label="Page scroll" aria-controls="portfolio" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+ <svg viewBox="0 0 32 200" width="32" height="200" aria-hidden="true">
+  <path d="M16 6V194" stroke-opacity=".2"/>
+  <path class="rail-thumb" d="M16 6V26"/>
+ </svg>
+</div>
+<div class="sr" role="status" id="announce"></div>
+<div class="study-error" hidden>
+ <span></span>
+ <button type="button" class="study-retry"></button>
+ <button type="button" class="study-error-close"><svg class="ic" aria-hidden="true"><use href="#close"/></svg></button>
+</div>
+<div class="manual" hidden><span>请复制邮箱</span><input aria-label="Email" readonly value="huhusa01@gmail.com"><button class="round" aria-label="关闭"><svg class="ic"><use href="#close"/></svg></button></div>
+<audio hidden preload="none" loop id="bgm" src="assets/bgm.mp3"></audio>
+<script defer src="content.js?v=062"></script>
+<script defer src="project-motion.js?v=061"></script>
+<script defer src="interactions.js?v=061"></script>
+<script defer src="cases/study.js?v=060"></script>
+</body></html>

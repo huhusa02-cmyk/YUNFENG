@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户反馈数据分析看板 · 作品集演示</title>
+
+<style>
+  
+  :root {
+    --bg: #13161b;
+    --sidebar: #0e1014;
+    --surface: #1c1f26;
+    --surface2: #22262f;
+    --surface3: #2a2f3a;
+    --border: #2c3040;
+    --border2: #363c4d;
+    --text: #f0f2f7;
+    --text2: #8b909e;
+    --text3: #52586a;
+    --accent: #f25a00;
+    --accent2: #ff7a2f;
+    --accent-glow: rgba(242,90,0,0.18);
+    --green: #00c076;
+    --red: #f03d3d;
+    --blue: #3d8ef8;
+    --purple: #9b6dff;
+    --cyan: #00c2d4;
+    --yellow: #f5b945;
+    --gold: #f5b945;
+    --orange: #f97316;
+    --pink: #e85d8a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; line-height:1.6; }
+  .mono { font-family:'DM Mono',monospace; }
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:10px; }
+
+  /* HEADER */
+  .header {
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:20px 40px;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+  }
+  .header-left { display:flex; align-items:center; gap:24px; }
+  .logo-mark {
+    width:36px; height:36px; border-radius:8px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .logo-mark svg { width:20px; height:20px; }
+  h1 { font-size:17px; font-weight:600; color:var(--text); letter-spacing:-0.2px; }
+  .sub { color:var(--text2); font-size:12px; margin-top:1px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:5px;
+    background:var(--surface3); border:1px solid var(--border2);
+    border-radius:20px; padding:4px 12px;
+    font-family:'DM Mono',monospace; font-size:11px; color:var(--text2);
+  }
+  .badge .dot { width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+  .header-badges { display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* SECONDARY TABS */
+  .sub-tab-item {
+    padding:10px 18px; font-size:13px; font-weight:500;
+    color:var(--text3); cursor:pointer; white-space:nowrap;
+    border-bottom:2px solid transparent; transition:all .2s;
+  }
+  .sub-tab-item:hover { color:var(--text2); }
+  .sub-tab-item.active { color:var(--text); border-bottom-color:var(--text2); }
+
+  .sub-page { display:none; }
+  .sub-page.active { display:block; }
+
+
+  .tf-opt {
+    padding:8px 12px; border-radius:6px; font-size:12px; font-weight:500;
+    color:var(--text2); cursor:pointer; transition:all .15s;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .tf-opt:hover { background:var(--surface3); color:var(--text); }
+  .tf-opt.tf-opt-active { color:var(--accent); background:var(--accent-glow); }
+  .tag-rts {
+    background:rgba(99,102,241,0.15); color:#818cf8;
+    border:1px solid rgba(99,102,241,0.35); border-radius:4px;
+    padding:1px 7px; font-size:10px; font-weight:700;
+    letter-spacing:.5px; white-space:nowrap;
+  }
+
+  /* NAV */
+  .nav {
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:0 40px;
+    display:flex; gap:0; overflow-x:auto;
+  }
+  .nav::-webkit-scrollbar { height:0; }
+  .nav-item {
+    padding:13px 18px; font-size:15px; font-weight:500;
+    color:var(--text2); cursor:pointer;
+    border-bottom:2px solid transparent;
+    white-space:nowrap; transition:all .2s;
+    display:flex; align-items:center; gap:6px;
+  }
+  .nav-item:hover { color:var(--text); }
+  .nav-item.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  /* LAYOUT */
+  .page { display:none; padding:28px 40px 60px; }
+  .page.active { display:block; }
+  .section-label {
+    font-family:'DM Mono',monospace; font-size:10px; letter-spacing:2px;
+    color:var(--text3); text-transform:uppercase;
+    margin-bottom:14px; display:flex; align-items:center; gap:10px;
+  }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* CARDS */
+  .card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:20px 22px;
+  }
+  .card:hover { border-color:var(--border2); }
+
+  /* KPI */
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:24px; }
+  .kpi {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:16px 18px;
+    position:relative; overflow:hidden; transition:border-color .2s, transform .15s;
+  }
+  .kpi[onclick]:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .kpi[onclick]:hover::before { opacity:.6; }
+  .kpi::after {
+    content:''; position:absolute; bottom:0; left:0; right:0; height:2px;
+    border-radius:0 0 12px 12px;
+  }
+  .kpi.k-gold::after{background:var(--yellow)}
+  .kpi.k-red::after{background:var(--red)}
+  .kpi.k-green::after{background:var(--green)}
+  .kpi.k-orange::after{background:var(--accent)}
+  .kpi.k-blue::after{background:var(--blue)}
+  .kpi.k-purple::after{background:var(--purple)}
+  .kpi.k-cyan::after{background:var(--cyan)}
+  .kpi-n {
+    font-family:'DM Mono',monospace; font-size:28px; font-weight:500;
+    line-height:1; margin-bottom:5px;
+  }
+  .kpi.k-gold .kpi-n{color:var(--yellow)}
+  .kpi.k-red .kpi-n{color:var(--red)}
+  .kpi.k-gray .kpi-n{color:#8b95b8}
+  .kpi.k-gray2 .kpi-n{color:#52586a}
+  .kpi.k-green .kpi-n{color:var(--green)}
+  .kpi.k-orange .kpi-n{color:var(--accent)}
+  .kpi.k-blue .kpi-n{color:var(--blue)}
+  .kpi.k-purple .kpi-n{color:var(--purple)}
+  .kpi.k-cyan .kpi-n{color:var(--cyan)}
+  .kpi-l { font-size:12px; color:var(--text2); font-weight:500; }
+  .kpi-sub { font-family:'DM Mono',monospace; font-size:10px; color:var(--text3); margin-top:3px; }
+
+  /* BARS */
+  .bar-h { display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+  .bar-h-label { font-size:12px; color:var(--text2); width:160px; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar-h-track { flex:1; background:var(--surface3); border-radius:4px; height:7px; overflow:hidden; }
+  .bar-h-fill { height:100%; border-radius:4px; transition:width 1.2s cubic-bezier(.22,1,.36,1); }
+  .bar-h-num { font-family:'DM Mono',monospace; font-size:11px; color:var(--text2); width:32px; text-align:right; flex-shrink:0; }
+  .bar-h-pct { font-family:'DM Mono',monospace; font-size:10px; color:var(--text3); width:36px; text-align:right; flex-shrink:0; }
+
+  /* TAGS */
+  .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; font-family:'DM Mono',monospace; letter-spacing:.2px; }
+  .tag-red{background:rgba(240,61,61,.12);color:#f87171;border:1px solid rgba(240,61,61,.2)}
+  .tag-orange{background:rgba(242,90,0,.12);color:#f97316;border:1px solid rgba(242,90,0,.2)}
+  .tag-gold{background:rgba(245,185,69,.1);color:var(--yellow);border:1px solid rgba(245,185,69,.2)}
+  .tag-green{background:rgba(0,192,118,.1);color:#4ade80;border:1px solid rgba(0,192,118,.18)}
+  .tag-blue{background:rgba(61,142,248,.1);color:#60a5fa;border:1px solid rgba(61,142,248,.2)}
+  .tag-purple{background:rgba(155,109,255,.1);color:#c084fc;border:1px solid rgba(155,109,255,.18)}
+  .tag-cyan{background:rgba(0,194,212,.08);color:#22d3ee;border:1px solid rgba(0,194,212,.16)}
+  .tag-gray{background:rgba(82,88,106,.15);color:#94a3b8;border:1px solid rgba(82,88,106,.25)}
+
+  /* TABLE */
+  .tbl-wrap { overflow-x:auto; border-radius:10px; border:1px solid var(--border); }
+  table { width:100%; border-collapse:collapse; min-width:900px; }
+  thead th {
+    background:var(--surface2); padding:10px 14px;
+    font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1.2px;
+    text-transform:uppercase; color:var(--text3); text-align:left;
+    border-bottom:1px solid var(--border); position:sticky; top:0;
+  }
+  tbody td { padding:10px 14px; font-size:12px; border-bottom:1px solid rgba(44,48,64,.4); vertical-align:top; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:hover td { background:rgba(255,255,255,.02); }
+
+  /* INPUTS */
+  input[type=text], select {
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--text); border-radius:8px; padding:8px 12px;
+    font-size:13px; outline:none; font-family:'DM Sans',sans-serif;
+    transition:border-color .2s;
+  }
+  input[type=text]:focus, select:focus { border-color:var(--accent); }
+  select option { background:var(--surface2); }
+
+  /* RISK CARDS */
+  .risk-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-left:3px solid var(--red);
+    border-radius:10px; padding:16px 20px; margin-bottom:10px;
+    transition:border-color .2s;
+  }
+  .risk-card:hover { border-color:var(--border2); border-left-color:var(--red); }
+  .risk-card.orange { border-left-color:var(--accent); }
+  .risk-card.orange:hover { border-left-color:var(--accent); }
+  .risk-title { font-weight:600; color:var(--text); margin-bottom:4px; font-size:14px; }
+  .risk-desc { font-size:12px; color:var(--text2); line-height:1.6; }
+  .risk-meta { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+
+  /* INSIGHT */
+  .insight {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:20px 22px; margin-bottom:12px;
+  }
+  .insight-role { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--accent); text-transform:uppercase; margin-bottom:8px; }
+  .insight-title { font-size:15px; font-weight:600; color:var(--text); margin-bottom:8px; }
+  .insight-body { font-size:13px; color:var(--text2); line-height:1.7; }
+  .insight-list { list-style:none; margin-top:8px; }
+  .insight-list li { padding:5px 0; font-size:13px; color:var(--text2); border-bottom:1px solid var(--border); }
+  .insight-list li:last-child { border-bottom:none; }
+  .insight-list li::before { content:'→ '; color:var(--accent); }
+
+  /* MISC */
+  .donut-wrap { display:flex; align-items:center; gap:24px; }
+  .donut-svg { flex-shrink:0; }
+  .legend-item { display:flex; align-items:center; gap:8px; margin-bottom:7px; font-size:12px; color:var(--text2); }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .cloud { display:flex; flex-wrap:wrap; gap:8px; padding:16px; }
+  .cloud-word { padding:4px 12px; border-radius:20px; cursor:default; transition:transform .15s; }
+  .cloud-word:hover { transform:scale(1.05); }
+
+  /* PAGINATION */
+  .pagination { display:flex; gap:6px; align-items:center; }
+  .pg-btn {
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--text2); padding:6px 12px; border-radius:6px;
+    cursor:pointer; font-size:12px; font-family:'DM Sans',sans-serif;
+    transition:all .2s;
+  }
+  .pg-btn:hover { background:var(--surface3); color:var(--text); border-color:var(--border2); }
+  .pg-btn.active { background:var(--accent-glow); color:var(--accent); border-color:var(--accent); }
+  .pg-info { font-family:'DM Mono',monospace; font-size:11px; color:var(--text3); margin-left:8px; }
+
+  /* GRID */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+  .grid-4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:12px; }
+  @media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+  .mb-5 { margin-bottom:20px; }
+  .mb-4 { margin-bottom:16px; }
+  .mt-4 { margin-top:16px; }
+  .scroll-table-wrap { max-height:480px; overflow-y:auto; }
+
+  /* RISK ALERT BANNER */
+  .risk-banner {
+    background:rgba(240,61,61,.06); border:1px solid rgba(240,61,61,.18);
+    border-radius:8px; padding:12px 16px; margin-bottom:20px;
+    font-size:13px; color:#fca5a5; display:flex; align-items:center; gap:8px;
+  }
+  body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans CJK SC',sans-serif}
+  button,input,select{font-family:inherit;color:inherit;font-size:inherit;line-height:inherit}
+  button,select{cursor:pointer}
+  button{background:none;border:0}
+  svg{vertical-align:middle}
+  .header-badges .badge:first-child{color:#ffb184;border-color:#794228;background:#36251f;white-space:nowrap}
+  .badge .dot{background:#ff8d50;box-shadow:none;animation:none}
+  .header-badges .badge:nth-child(2){display:none}
+  .sub, .kpi-sub, .section-label{color:#a3acc1}
+  .tbl-wrap{overflow-x:auto}
+  .tbl-wrap table{min-width:980px}
+  :root{--text3:#909bb3;--text2:#afb9cd}
+  #tf-menu{z-index:110}
+  .page{min-width:0}
+  .nav{scrollbar-width:none}
+  .nav-item{font-size:14px}
+  @media(max-width:1080px){.header{flex-wrap:wrap;padding:18px 22px;gap:14px}.header-left{flex:1;min-width:455px}.nav{padding:0 18px}.page{padding:20px}.header-left svg{width:110px}}
+  @media(max-width:790px){.header-left{flex-basis:100%;min-width:0;gap:16px}.header{gap:10px;padding:16px}.header-left svg{width:94px}.sub{font-size:11px}h1{font-size:16px}.nav{padding:0 4px}.nav-item{padding:12px;font-size:13px}.page{padding:16px 12px}.card{padding:16px 12px!important}.sub-tab-item{padding-inline:10px}.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.kpi{padding:12px 9px;min-width:0}.kpi-n{font-size:23px}.kpi-sub{font-size:10px}.kpi-l{font-size:11px}.header-badges .badge:first-child{font-size:11px}.tbl-wrap{max-width:100%}#rl-pg-wrap{min-width:540px}.page>div{max-width:100%;overflow-wrap:anywhere}.page>div:not(.grid-2,.kpi-grid,.tbl-wrap){overflow-x:auto}#page-rawlist>div:first-child{overflow:visible}#rl-suggest-panel{max-height:50vh;overflow-y:auto}}
+  @media(max-width:500px){.header-left svg{display:none}.header-left{gap:0}.header-badges .badge:first-child{padding-inline:8px}#tf-trigger{padding:7px 10px!important}.grid-2{grid-template-columns:minmax(0,1fr)}}
+  .nav-item:focus-visible,.kpi:focus-visible,.tf-opt:focus-visible{outline:2px solid #ff883c;outline-offset:-3px}
+  .nav{overflow-x:auto}
+  .page{scroll-margin-top:58px}
+  @media(max-width:600px){#rl-search-wrap{flex-basis:100%!important}#rl-country{flex:1}#rl-module,#rl-priority{flex:1;min-width:0!important}#rl-pg-wrap{flex-wrap:wrap;padding:12px!important;min-width:0;max-width:calc(100vw - 27px);position:sticky;left:0}#rl-pagination{flex-wrap:wrap}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+
+
+<div class="header">
+  <div class="header-left">
+    <div style="flex-shrink:0;line-height:1;">
+      <svg width="130" height="37" viewBox="0 0 200 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+        
+        <polygon points="0,4 11,4 29,48 18,48" fill="#ffffff"/>
+        
+        <polygon points="18,4 44,4 29,48" fill="#d94f1e"/>
+        
+        <text x="54" y="42" font-family="'DM Sans','Arial Rounded MT Bold',Arial,sans-serif" font-size="36" font-weight="700" fill="#ffffff" letter-spacing="-1">vantage</text>
+      </svg>
+    </div>
+    <div>
+      <h1>用户反馈数据分析看板</h1>
+      <div class="sub" id="header-sub">数据周期：2026.04.20 — 2026.09.22 &nbsp;·&nbsp; 反馈总数 <strong style="color:var(--accent);">1649</strong> 条</div>
+    </div>
+  </div>
+  <div class="header-badges">
+    <div class="badge"><span class="dot"></span>作品集演示 · 模拟数据</div>
+    <div class="badge">总反馈 <strong style="color:var(--accent);margin-left:4px;">1649</strong></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    
+    <div style="position:relative;" id="tf-dropdown-wrap">
+      <button onclick="toggleTfDropdown()" id="tf-trigger" style="display:flex;align-items:center;gap:8px;background:var(--surface3);border:1px solid var(--border2);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:500;font-family:'DM Sans',sans-serif;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .2s;">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1" y="2" width="11" height="1.5" rx=".75" fill="currentColor"/><rect x="1" y="5.75" width="8" height="1.5" rx=".75" fill="currentColor"/><rect x="1" y="9.5" width="5" height="1.5" rx=".75" fill="currentColor"/></svg>
+        <span id="tf-label">全部时间</span>
+        <svg id="tf-arrow" width="10" height="10" viewBox="0 0 10 10" fill="none" style="transition:transform .2s;"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div id="tf-menu" style="display:none;position:absolute;top:calc(100% + 6px);right:0;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:6px;min-width:180px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4);">
+        <div class="tf-opt tf-opt-active" onclick="selectTimeRange('all','全部时间', event)">全部时间</div>
+        <div style="height:1px;background:var(--border);margin:4px 0;"></div>
+        <div id="tf-week-opts"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-item" data-view="overview" onclick="switchTab(this.dataset.view)">💡 核心概览</div>
+  <div class="nav-item" data-view="riskcat" onclick="switchTab(this.dataset.view)">📂 业务线归类</div>
+  <div class="nav-item" data-view="issuetype" onclick="switchTab(this.dataset.view)">🗂️ 问题类型归类</div>
+  <div class="nav-item" data-view="rawlist" onclick="switchTab(this.dataset.view)">📋 反馈明细</div>
+  <div class="nav-item" data-view="freq" onclick="switchTab(this.dataset.view)">🔥 高频问题</div>
+</div>
+
+
+
+
+<div id="page-overview" class="page">
+
+  
+  <div class="kpi-grid">
+    <div class="kpi k-gold" style="cursor:pointer;" onclick="jumpToRawlist('')"><div class="kpi-n" id="kpi-total">1649</div><div class="kpi-l">总反馈量</div><div class="kpi-sub" id="kpi-period">04.20—09.22</div></div>
+    <div class="kpi k-blue" style="cursor:pointer;" onclick="jumpToRawlist('支付')"><div class="kpi-n" id="kpi-pay">0</div><div class="kpi-l">支付</div><div class="kpi-sub" id="kpi-pay-sub">占比 —</div></div>
+    <div class="kpi k-green" style="cursor:pointer;" onclick="jumpToRawlist('账户')"><div class="kpi-n" id="kpi-acc">0</div><div class="kpi-l">账户</div><div class="kpi-sub" id="kpi-acc-sub">占比 —</div></div>
+    <div class="kpi k-purple" style="cursor:pointer;" onclick="jumpToRawlist('CFDs交易')"><div class="kpi-n" id="kpi-cfd">0</div><div class="kpi-l">CFDs交易</div><div class="kpi-sub" id="kpi-cfd-sub">占比 —</div></div>
+    <div class="kpi k-cyan" style="cursor:pointer;" onclick="jumpToRawlist('Copy Trading')"><div class="kpi-n" id="kpi-copy">0</div><div class="kpi-l">Copy Trading</div><div class="kpi-sub" id="kpi-copy-sub">占比 —</div></div>
+    <div class="kpi k-blue" style="cursor:pointer;" onclick="jumpToRawlist('金融')"><div class="kpi-n" id="kpi-wallet">0</div><div class="kpi-l">金融</div><div class="kpi-sub" id="kpi-wallet-sub">占比 —</div></div>
+    <div class="kpi k-red" style="cursor:pointer;" onclick="jumpToRawlist('IB')"><div class="kpi-n" id="kpi-ib">0</div><div class="kpi-l">IB</div><div class="kpi-sub" id="kpi-ib-sub">占比 —</div></div>
+    <div class="kpi k-gray" style="cursor:pointer;" onclick="jumpToRawlist('其他')"><div class="kpi-n" id="kpi-other">0</div><div class="kpi-l">其他</div><div class="kpi-sub" id="kpi-other-sub">占比 —</div></div>
+    <div class="kpi k-gray2" style="cursor:pointer;" onclick="jumpToRawlist('无效')"><div class="kpi-n" id="kpi-inv">0</div><div class="kpi-l">无效</div><div class="kpi-sub" id="kpi-inv-sub">占比 —</div></div>
+  </div>
+
+  
+  <div class="card mb-5" style="padding:24px 28px 20px;">
+    <div id="trend-card-title" style="font-size:15px;font-weight:600;color:#fff;margin-bottom:3px;">周反馈量趋势</div>
+    <div id="trend-subtitle" style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:16px;">WEEKLY FEEDBACK BY MODULE</div>
+    
+    <div id="trend-legend" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;"></div>
+    <div style="position:relative;">
+      <canvas id="daily-trend-chart" style="width:100%;height:260px;display:block;"></canvas>
+      <div id="dt-tooltip" style="display:none;position:absolute;background:#1a1e28;border:1px solid #2e3855;border-radius:8px;padding:10px 14px;font-size:12px;color:#e2e8f8;pointer-events:none;z-index:10;min-width:150px;box-shadow:0 4px 16px rgba(0,0,0,.5);">
+        <div id="dt-tooltip-date" style="font-family:'DM Mono',monospace;font-size:11px;color:#8b95b8;margin-bottom:6px;"></div>
+        <div id="dt-tooltip-body"></div>
+      </div>
+    </div>
+  </div>
+
+
+  
+  <div class="section-label" style="color:var(--red);">🚨 高风险问题</div>
+  <div id="risk-cards-overview" class="mb-5"></div>
+
+  
+  <div class="section-label" style="color:var(--accent);">示例反馈</div>
+  <div class="grid-2 mb-5">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+        <span style="color:#00c076;font-size:14px;">✓</span>
+        <span style="font-size:14px;font-weight:600;color:#00c076;">正向好评</span>
+      </div>
+      <div id="voice-pos"></div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:12px;padding:20px 22px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+        <span style="color:var(--red);font-size:13px;">△</span>
+        <span style="font-size:14px;font-weight:600;color:var(--red);">负面情绪</span>
+      </div>
+      <div id="voice-neg"></div>
+    </div>
+  </div>
+
+</div>
+
+
+
+
+<div id="page-issuetype" class="page">
+
+  
+  <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:24px;overflow-x:auto;" id="issuetype-tab-bar">
+    <div class="sub-tab-item active" data-key="overview-p0"     onclick="switchIssueTab('overview-p0',this)">用户路径中断</div>
+    <div class="sub-tab-item"        data-key="overview-defect" onclick="switchIssueTab('overview-defect',this)">体验缺陷</div>
+    <div class="sub-tab-item"        data-key="overview-p1f"    onclick="switchIssueTab('overview-p1f',this)">功能缺失</div>
+    <div class="sub-tab-item"        data-key="overview-p2"     onclick="switchIssueTab('overview-p2',this)">体验建议</div>
+    <div class="sub-tab-item"        data-key="overview-bug"    onclick="switchIssueTab('overview-bug',this)">系统 Bug</div>
+    <div class="sub-tab-item"        data-key="overview-p2u"    onclick="switchIssueTab('overview-p2u',this)">动效问题</div>
+    <div class="sub-tab-item"        data-key="overview-p00"    onclick="switchIssueTab('overview-p00',this)">文案问题</div>
+    <div class="sub-tab-item"        data-key="overview-p1c"    onclick="switchIssueTab('overview-p1c',this)">多端一致性</div>
+  </div>
+
+  
+  <div id="it-overview-p0"      class="sub-page"></div>
+  <div id="it-overview-p00"     class="sub-page" style="display:none;"></div>
+  <div id="it-overview-p1c"     class="sub-page" style="display:none;"></div>
+  <div id="it-overview-p1f"     class="sub-page" style="display:none;"></div>
+  <div id="it-overview-p2"      class="sub-page" style="display:none;"></div>
+  <div id="it-overview-p2u"     class="sub-page" style="display:none;"></div>
+  <div id="it-overview-defect"  class="sub-page" style="display:none;"></div>
+  <div id="it-overview-bug"     class="sub-page" style="display:none;"></div>
+
+</div>
+
+
+
+
+
+
+
+<div id="page-riskcat" class="page">
+
+  
+  <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:24px;overflow-x:auto;" id="riskcat-tab-bar">
+    <div class="sub-tab-item active" data-key="支付"          onclick="switchRiskCatTab('支付',this)">支付</div>
+    <div class="sub-tab-item"        data-key="账户"          onclick="switchRiskCatTab('账户',this)">账户</div>
+    <div class="sub-tab-item"        data-key="CFDs交易"      onclick="switchRiskCatTab('CFDs交易',this)">CFDs 交易</div>
+    <div class="sub-tab-item"        data-key="Copy Trading"  onclick="switchRiskCatTab('Copy Trading',this)">Copy Trading</div>
+    <div class="sub-tab-item"        data-key="金融"        onclick="switchRiskCatTab('金融',this)">金融</div>
+    <div class="sub-tab-item"        data-key="IB"            onclick="switchRiskCatTab('IB',this)">IB</div>
+    <div class="sub-tab-item"        data-key="其他"          onclick="switchRiskCatTab('其他',this)">其他</div>
+    <div class="sub-tab-item"        data-key="无效"          onclick="switchRiskCatTab('无效',this)">无效</div>
+  </div>
+
+  
+  <div id="riskcat-content"></div>
+
+</div>
+
+
+
+
+<div id="page-freq" class="page">
+  <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+    <div class="section-label" style="color:#f5b945;">高频问题聚类</div>
+    <span style="font-size:12px;color:var(--text3);">按业务板块归类 · 最近三周（自最新日期往回 21 天）每周都出现的问题计为高频 · 按三周内数量排序</span>
+  </div>
+  <div style="display:flex;align-items:flex-start;gap:10px;background:rgba(245,185,69,0.08);border:1px solid rgba(245,185,69,0.25);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="#f5b945" stroke-width="1.4"/><path d="M8 4.5v4.2M8 11.2v.1" stroke="#f5b945" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <span style="font-size:12.5px;color:var(--text2);line-height:1.6;">本页固定基于"最新数据日期往回三周"的窗口分析，<strong style="color:#f5b945;">不随顶部时间维度切换而变化</strong>。因为"连续三周持续出现"本身就是高频问题的判定基准，固定窗口才能保证该口径成立（其余页面均会随时间维度联动刷新）。</span>
+  </div>
+  <div id="freq-list"></div>
+</div>
+
+
+
+
+<script>
+
+
+
+var DATA_YEAR = (typeof window !== 'undefined' && window.DATA_YEAR)
+  ? window.DATA_YEAR
+  : 2026;
+
+
+function copyRowText(text) {
+  text = String(text || '');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function(){
+      showCopyToast();
+    }).catch(function(){ fallbackCopy(text); });
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showCopyToast(); } catch(e){}
+  document.body.removeChild(ta);
+}
+function showCopyToast() {
+  var t = document.getElementById('copy-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'copy-toast';
+    t.style.cssText = 'position:fixed;bottom:28px;right:28px;background:#00c076;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;';
+    t.textContent = '✓ 已复制到剪贴板';
+    document.body.appendChild(t);
+  }
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function(){ t.style.opacity='0'; }, 1800);
+}
+
+
+
+
+
+const RISK_MIN_P0 = 3;
+const RISK_MIN_TOTAL = 3;
+const RISK_THEMES = {
+  '账户': [
+    { name:'MT5/MT4 登录失败 / 服务器问题',  impact:'交易引擎可用性 / 客诉量',
+      kws:['MT5','MT4','MetaTrader','Meta 5','Meta5','metatrade','服务器','迁移','VantageInternational','VantageMarkets'] },
+    { name:'账户登录受阻 / 一直缓冲', impact:'用户激活 / 留存',
+      kws:['无法登录','登录不了','进不去','登不上','卡顿','一直缓冲','打不开'] },
+    { name:'开立 / 创建账户失败', impact:'新用户激活 / 转化',
+      kws:['开立','开通','创建账户','开户','无法开户','创建新账户','卡在验证','live account','open account','swap free','伊斯兰账户'] },
+    { name:'修改个人信息阻断', impact:'用户体验 / KYC 合规',
+      kws:['姓氏','姓名','名字','邮箱地址','电话号码','更改手机号','地址验证','出生日期','UID 被切换'] },
+    { name:'KYC / 人脸验证失败', impact:'合规 / 出金可用性 / 新用户激活',
+      kws:['KYC','人脸','人脸锁','人脸识别','身份验证','文件验证','文档验证','护照','无法通过验证','扫描人脸','认证无法'] },
+    { name:'删除 / 注销账户', impact:'用户流失 / 数据合规',
+      kws:['注销账户','删除账户','删除我的账户','永久删除','删除这个 ID'] },
+    { name:'忘记密码 / 安全码', impact:'用户体验 / 客服压力',
+      kws:['忘记密码','安全码','申请新密码','重置密码','找回密码','服务器账户密码'] },
+    { name:'账户被封 / 限制 / Close Only', impact:'用户信任 / 负面舆情',
+      kws:['账户被限制','账户被封','被冻结','封锁','审核中','受限','close only','仅平仓','解除限制'] },
+    { name:'OTP / 验证码收不到', impact:'登录 / 支付 / 安全流程',
+      kws:['OTP','验证码','收不到验证码','无法发送验证码','短信收不到'] },
+  ],
+  '支付': [
+    { name:'提款 / 出金未到账 / 维护中', impact:'资金安全 / 用户流失 / 合规风险',
+      kws:['提款','提现','出金','withdraw','款项未到','款项没到','服务维护','正在维护','维护中','未收到','延迟','wd belum','申请提款','提取'] },
+    { name:'入金 / 充值未到账', impact:'入金转化 / 用户信任',
+      kws:['存款','充值','入金','deposit','扣款','双重扣款','未入账','余额未到','余额还没'] },
+    { name:'提款绑定到错误银行卡', impact:'资金安全 / 监管合规',
+      kws:['不是我的','不认识','错误的银行卡','信用卡不是我','旧卡','旧Visa','卡 ****','wrong card','not mine','nicht kenne','卡更换','旧卡已失效','银行卡变了'] },
+    { name:'本地支付方式缺失（UPI/印度银行/Pix）', impact:'地域获客 / 入金转化',
+      kws:['UPI','卢比','本地银行','本地商业','印度银行','Pix','EasyPaisa','JazzCash','rupees','支持本地'] },
+    { name:'账户限制阻断支付', impact:'资金可用性 / 用户信任',
+      kws:['账户被限制','审查','close only','仅平仓','人脸锁','提款限制','解除提款限制','面部识别失败'] },
+  ],
+  'CFDs交易': [
+    { name:'仅平仓 / 无法开仓', impact:'交易收入 / 用户信任',
+      kws:['仅平仓','只能关闭','close only','无法开仓','无法下单','开仓被拒','无法再开仓','take trade','nur schließen'] },
+    { name:'止损止盈 / 订单执行异常', impact:'交易公平性 / 资金损失',
+      kws:['止损','止盈','限价单','挂单','订单未执行','没有被执行','结算错误','保证金被降低','晚 10 秒','导致亏损','不明原因平仓'] },
+    { name:'图表 / 界面 / 时区问题', impact:'交易体验 / 用户决策',
+      kws:['图表','界面','时区','改版','蜡烛','拖拽','全屏','日期格式','Webtrader','移动应用'] },
+    { name:'修改杠杆 / 保证金', impact:'交易体验 / 操作摩擦',
+      kws:['杠杆','保证金'] },
+    { name:'App 卡顿 / Bug', impact:'稳定性 / 用户信任',
+      kws:['卡顿','闪退','崩溃','卡死','白屏'] },
+  ],
+  'Copy Trading': [
+    { name:'跟单收益 / PNL 显示异常', impact:'跟单业务核心数据 / 决策可信',
+      kws:['收益','盈亏','显示为0','显示为 0','复制效果','跟单结果','跟单 BUG','复制不正确'] },
+    { name:'跟单订阅 / 退订 / 资金锁定', impact:'用户资金可用性',
+      kws:['关闭订阅','取消订阅','copy trading','跟单功能','无法使用跟单','copy 账户','无法进行跟单'] },
+    { name:'跟单与实盘资金转移', impact:'资金可流转性',
+      kws:['跟单账户','实盘账户','资金转移','安全码'] },
+  ],
+  'IB': [
+    { name:'IB 代码 / 合作伙伴问题', impact:'佣金返佣 / 合作伙伴信任',
+      kws:['IB代码','IB 编号','IB号码','合作伙伴','partner code','rebate','推荐码','伙伴代码','填错了 IB'] },
+    { name:'IB 转账 / 发送 / 删除', impact:'IB 业务流程',
+      kws:['IB转账','无法发送 IB','转移到','删除 IB','删除以下 IB','IB 合作关系'] },
+    { name:'IB 申请 / 结构调整', impact:'IB 业务扩张',
+      kws:['IB申请','子IB','IB结构','MAM','LPOA','申请合作'] },
+  ],
+  '金融': [
+    { name:'钱包 / 加密资产转账', impact:'数字资产可用性',
+      kws:['钱包','USDT','BEP20','BSC','wallet','加密','TRC20','ERC20'] },
+  ],
+};
+
+function toggleRiskExpand(idx) {
+  var panel = document.getElementById('risk-expand-' + idx);
+  var arrow = document.getElementById('risk-arrow-' + idx);
+  if (!panel) return;
+  var isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+  arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+function renderRisk(rangeKey) {
+  rangeKey = rangeKey || currentTimeRange || 'all';
+  var el = document.getElementById('risk-cards-overview');
+  if(!el) return;
+
+
+
+
+  var pool = allFeedback.filter(function(f){ return inRange(f.date, rangeKey); });
+
+  function hitTheme(f, theme) {
+    if (!theme.kws || !theme.kws.length) return false;
+    var t = ((f.cn||'') + ' ' + (f.original||'')).toLowerCase();
+    for (var i=0;i<theme.kws.length;i++) {
+      if (t.indexOf(String(theme.kws[i]).toLowerCase()) !== -1) return true;
+    }
+    return false;
+  }
+
+  var buckets = {};
+  pool.forEach(function(f) {
+    var themes = RISK_THEMES[f.module] || [];
+    for (var i=0; i<themes.length; i++) {
+      if (hitTheme(f, themes[i])) {
+        var key = f.module + '|' + themes[i].name;
+        if (!buckets[key]) buckets[key] = { module:f.module, theme:themes[i], items:[], p0:0 };
+        buckets[key].items.push(f);
+        if (f.priority === 'P0' || f.priority === 'P0-bug') buckets[key].p0++;
+        break;
+      }
+    }
+  });
+
+  var cards = [];
+  Object.keys(buckets).forEach(function(k){
+    var b = buckets[k];
+    if (b.p0 >= RISK_MIN_P0 && b.items.length >= RISK_MIN_TOTAL) cards.push(b);
+  });
+
+  cards.sort(function(a,b){ return (b.p0 - a.p0) || (b.items.length - a.items.length); });
+  cards = cards.slice(0, 6);
+
+  if (cards.length === 0) {
+    el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text3);font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:10px;">该时间窗内暂无符合"高风险"门槛的问题（P0 ≥ ' + RISK_MIN_P0 + ' 且 总数 ≥ ' + RISK_MIN_TOTAL + '）</div>';
+    return;
+  }
+
+  function severityTag(b){
+    var ratio = b.items.length>0 ? b.p0 / b.items.length : 0;
+    if (ratio >= 0.7) return {color:'red', label:'高优先级', cls:'tag-red'};
+    return {color:'orange', label:'次高优先级', cls:'tag-orange'};
+  }
+
+  el.innerHTML = cards.map(function(b, idx) {
+    var sev = severityTag(b);
+    var total = b.items.length;
+    var p0 = b.p0;
+    var users = {};
+    b.items.forEach(function(it){ if(it.user) users[it.user] = true; });
+    var userCount = Object.keys(users).length;
+
+    var desc = '该时段内【' + b.module + '】板块共聚集 ' + total + ' 条该主题反馈，'
+             + '其中 P0 类（用户路径中断 / 系统Bug） ' + p0 + ' 条，'
+             + '涉及 ' + userCount + ' 位独立用户。'
+             + '建议团队优先核查并快速响应，避免问题面扩大。';
+
+    var quotesHtml = b.items.slice().sort(function(a,c){
+
+      var ap = (a.priority==='P0'||a.priority==='P0-bug')?1:0;
+      var cp = (c.priority==='P0'||c.priority==='P0-bug')?1:0;
+      if (ap !== cp) return cp - ap;
+      return (c.date||'').localeCompare(a.date||'');
+    }).map(function(q) {
+      var origSafe = (q.original||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+      return '<div style="padding:10px 14px;border-bottom:1px solid rgba(44,48,64,0.4);display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;">'
+        + '<div style="font-size:11px;font-weight:600;color:#e2e8f8;line-height:1.5;padding-top:1px;">' + (q.user||'匿名')
+          + '<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:#4a5475;margin-top:2px;">' + (q.date||'') + ' · ' + (q.priority||'') + '</div>'
+          + '</div>'
+        + '<div style="font-size:12px;color:#8b95b8;line-height:1.6;word-break:break-word;">' + origSafe + '</div>'
+        + '<div style="font-size:12px;color:#e2e8f8;line-height:1.6;word-break:break-word;">' + (q.cn||'') + '</div>'
+        + '</div>';
+    }).join('');
+
+    var title = '【' + b.module + '】' + b.theme.name;
+
+    return '<div class="risk-card ' + (sev.color==='orange'?'orange':'') + '" style="cursor:pointer;" onclick="toggleRiskExpand(' + idx + ')">'
+      + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">'
+      +   '<div style="flex:1;">'
+      +     '<div class="risk-title">' + title + '</div>'
+      +     '<div class="risk-desc">' + desc + '</div>'
+      +     '<div class="risk-meta">'
+      +       '<span class="tag tag-blue">' + total + '条反馈</span>'
+      +       '<span class="tag tag-gold">' + b.theme.impact + '</span>'
+      +     '</div>'
+      +   '</div>'
+      +   '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:2px;">'
+      +     '<span style="font-size:11px;color:#4a5475;">查看示例反馈</span>'
+      +     '<svg id="risk-arrow-' + idx + '" width="14" height="14" viewBox="0 0 14 14" fill="none" style="transition:transform .25s;flex-shrink:0;"><path d="M3 5l4 4 4-4" stroke="#4a5475" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      +   '</div>'
+      + '</div>'
+      + '<div id="risk-expand-' + idx + '" style="display:none;margin-top:14px;border-top:1px solid rgba(37,45,69,0.8);padding-top:2px;">'
+      +   '<div style="display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;padding:8px 14px;background:rgba(30,38,64,0.5);">'
+      +     '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:1px;color:#4a5475;">用户·日期·优先级</div>'
+      +     '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:1px;color:#4a5475;">原文</div>'
+      +     '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:1px;color:#4a5475;">中文翻译</div>'
+      +   '</div>'
+      +   quotesHtml
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+
+const TIME_RANGES = {
+  all:   { start: '04-20', end: '06-01' },
+  week0: { start: '05-22', end: '05-28' },
+  week1: { start: '05-15', end: '05-21' },
+  week2: { start: '05-08', end: '05-14' },
+  week3: { start: '05-01', end: '05-07' },
+  week4: { start: '04-24', end: '04-30' },
+  week5: { start: '04-20', end: '04-23' },
+};
+var currentTimeRange = 'all';
+
+function rebuildTimeRanges() {
+
+  var dates = allFeedback.map(function(r){ return r.date; }).filter(Boolean).sort();
+  if (!dates.length) return;
+  var minDate = dates[0];
+  var maxDate = dates[dates.length-1];
+
+  function dateToNum(d) { var p=d.split('-'); return parseInt(p[0])*100+parseInt(p[1]); }
+  function addDays(d, n) {
+    var p=d.split('-'); var dt=new Date(DATA_YEAR,parseInt(p[0])-1,parseInt(p[1]));
+    dt.setDate(dt.getDate()+n);
+    return String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  }
+
+  TIME_RANGES.all = { start: minDate, end: maxDate };
+
+  var keys = ['week0','week1','week2','week3','week4','week5','week6'];
+  var weekEnd = maxDate;
+  for (var i=0; i<keys.length; i++) {
+    var weekStart = addDays(weekEnd, -6);
+    if (dateToNum(weekStart) < dateToNum(minDate)) weekStart = minDate;
+    TIME_RANGES[keys[i]] = { start: weekStart, end: weekEnd };
+    if (dateToNum(weekStart) <= dateToNum(minDate)) {
+
+      for (var j=i+1; j<keys.length; j++) delete TIME_RANGES[keys[j]];
+      break;
+    }
+    weekEnd = addDays(weekStart, -1);
+  }
+
+  var weekOptsEl = document.getElementById('tf-week-opts');
+  if (!weekOptsEl) return;
+  var html = '';
+  var weekLabels = ['近一周','上一周','2周前','3周前','4周前','5周前','6周前'];
+  keys.forEach(function(k, i) {
+    var r = TIME_RANGES[k];
+    if (!r) return;
+    var label = r.start + ' 至 ' + r.end;
+    var displayText = i === 0
+      ? '近一周 <span style="color:var(--text3);font-size:10px;">' + r.start + ' 至 ' + r.end + '</span>'
+      : label;
+    html += '<div class="tf-opt" onclick="selectTimeRange(\'' + k + '\',\'' + label + '\', event)">' + displayText + '</div>';
+  });
+  weekOptsEl.innerHTML = html;
+
+  var subEl = document.querySelector('.header .sub');
+  if (subEl) subEl.innerHTML = '数据周期：' + DATA_YEAR + '.' + minDate.replace('-','.') + ' — ' + DATA_YEAR + '.' + maxDate.replace('-','.') + ' &nbsp;·&nbsp; 反馈总数 <strong style="color:var(--accent);">' + allFeedback.length + '</strong> 条';
+}
+
+function toggleTfDropdown() {
+  var menu = document.getElementById('tf-menu');
+  var arrow = document.getElementById('tf-arrow');
+  var open = menu.style.display !== 'none';
+  menu.style.display = open ? 'none' : 'block';
+  arrow.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+document.addEventListener('click', function(e) {
+  if (!document.getElementById('tf-dropdown-wrap').contains(e.target)) {
+    document.getElementById('tf-menu').style.display = 'none';
+    document.getElementById('tf-arrow').style.transform = 'rotate(0deg)';
+  }
+});
+
+function selectTimeRange(rangeKey, label, evt) {
+  evt = evt || (typeof event !== 'undefined' ? event : null);
+  currentTimeRange = rangeKey;
+  document.getElementById('tf-label').textContent = label;
+  document.getElementById('tf-menu').style.display = 'none';
+  document.getElementById('tf-arrow').style.transform = 'rotate(0deg)';
+  document.querySelectorAll('.tf-opt').forEach(function(o){ o.classList.remove('tf-opt-active'); });
+  if (evt && evt.currentTarget) evt.currentTarget.classList.add('tf-opt-active');
+  applyTimeFilter(rangeKey);
+}
+
+function dateNum(d) {
+  var p = d.split('-'); return parseInt(p[0]) * 100 + parseInt(p[1]);
+}
+function inRange(dateStr, rangeKey) {
+  if (rangeKey === 'all') return true;
+  var r = TIME_RANGES[rangeKey]; if (!r) return true;
+  var d = dateNum(dateStr);
+  return d >= dateNum(r.start) && d <= dateNum(r.end);
+}
+
+function updateIssueTabCounts(rangeKey) {
+  var bar = document.getElementById('issuetype-tab-bar');
+  if (!bar) return;
+  var data = allFeedback.filter(function(r){ return inRange(r.date, rangeKey); });
+  var LABELS = {
+    'overview-p0':     '用户路径中断',
+    'overview-p00':    '文案问题',
+    'overview-p1c':    '多端一致性问题',
+    'overview-p1f':    '功能缺失',
+    'overview-p2':     '体验建议',
+    'overview-p2u':    '动效问题',
+    'overview-defect': '体验缺陷',
+    'overview-bug':    '系统 Bug',
+  };
+  bar.querySelectorAll('.sub-tab-item[data-key]').forEach(function(el) {
+    var key = el.getAttribute('data-key');
+    var cfg = SUB_TAB_CONFIG[key];
+    var label = LABELS[key] || key;
+    if (!cfg) { el.textContent = label + '（0）'; return; }
+    var filtered = data.filter(function(r){ return cfg.priFilter.indexOf(r.priority) > -1; });
+    if (cfg.cnFilter && cfg.cnFilter.length) {
+      filtered = filtered.filter(function(r){
+        return cfg.cnFilter.some(function(kw){ return (r.cn||'').includes(kw)||(r.original||'').toLowerCase().includes(kw.toLowerCase()); });
+      });
+    }
+    el.textContent = label + '（' + filtered.length + '）';
+  });
+}
+
+function updateRiskCatTabCounts(rangeKey) {
+  var bar = document.getElementById('riskcat-tab-bar');
+  if (!bar) return;
+  var data = allFeedback.filter(function(r){ return inRange(r.date, rangeKey); });
+  var LABELS = {'支付':'支付','账户':'账户','CFDs交易':'CFDs 交易','Copy Trading':'Copy Trading','金融':'金融','IB':'IB','其他':'其他','无效':'无效'};
+  bar.querySelectorAll('.sub-tab-item[data-key]').forEach(function(el) {
+    var key = el.getAttribute('data-key');
+    var label = LABELS[key] || key;
+    var cnt = data.filter(function(r){ return (modMap2[r.module||'其他']||r.module) === key; }).length;
+    el.textContent = label + '（' + cnt + '）';
+  });
+}
+
+function applyTimeFilter(rangeKey) {
+  var filtered = allFeedback.filter(function(r) { return inRange(r.date, rangeKey); });
+  var total = filtered.length;
+
+  var r = TIME_RANGES[rangeKey];
+  var periodText;
+  if (rangeKey === 'all') {
+    var allDates = allFeedback.map(function(x){ return x.date; }).filter(Boolean).sort();
+    periodText = allDates.length ? DATA_YEAR + '.' + allDates[0].replace('-','.') + ' — ' + DATA_YEAR + '.' + allDates[allDates.length-1].replace('-','.') : '全部';
+  } else {
+    periodText = r ? DATA_YEAR + '.' + r.start.replace('-','.') + ' — ' + DATA_YEAR + '.' + r.end.replace('-','.') : '';
+  }
+  var subEl = document.querySelector('.header .sub');
+  if (subEl) subEl.innerHTML = '数据周期：' + periodText + ' &nbsp;·&nbsp; 反馈总数 <strong style="color:var(--accent);">' + total + '</strong> 条';
+  var periodEl = document.getElementById('kpi-period');
+  if(periodEl) periodEl.textContent=periodText.replace(/2026[.]/g,'').replace(' — ','—');
+  var totalBadge = document.querySelector('.header-badges .badge:nth-child(2) strong');
+  if (totalBadge) totalBadge.textContent = total;
+
+  renderKPIs(rangeKey);
+  renderVoices(rangeKey);
+  setTimeout(function(){ renderDailyTrend(rangeKey); }, 30);
+  renderRisk(rangeKey);
+  renderRiskCat(rangeKey);
+  renderFreq(rangeKey);
+  updateIssueTabCounts(rangeKey);
+  updateRiskCatTabCounts(rangeKey);
+
+  var itPage = document.getElementById('page-issuetype');
+  if (itPage && itPage.classList.contains('active')) {
+    renderIssueTab(currentIssueTabKey || 'overview-p0');
+  }
+
+  rlTimeRange = rangeKey;
+  if (typeof rlFilter === 'function') rlFilter();
+}
+
+function setTimeFilter(btn, rangeKey) { applyTimeFilter(rangeKey); } // legacy compat
+
+function jumpToRawlist(moduleValue) {
+  document.getElementById('rl-search').value='';
+  document.getElementById('rl-country').value='';
+  switchTab('rawlist');
+  var sel = document.getElementById('rl-module');
+  var priSel = document.getElementById('rl-priority');
+  if (moduleValue === '无效问题') {
+    if (sel) { sel.value = ''; rlSelectColor(sel); }
+    if (priSel) { priSel.value = 'P3'; rlSelectColor(priSel); }
+  } else if (moduleValue === '其他') {
+    if (sel) { sel.value = '其他'; rlSelectColor(sel); }
+    if (priSel) { priSel.value = ''; rlSelectColor(priSel); }
+  } else if (moduleValue === '无效') {
+    if (sel) { sel.value = '无效'; rlSelectColor(sel); }
+    if (priSel) { priSel.value = ''; rlSelectColor(priSel); }
+  } else if (moduleValue === '支付') {
+    if (sel) { sel.value = '支付'; rlSelectColor(sel); }
+    if (priSel) { priSel.value = ''; rlSelectColor(priSel); }
+  } else {
+    if (sel) { sel.value = moduleValue || ''; rlSelectColor(sel); }
+    if (priSel) { priSel.value = ''; rlSelectColor(priSel); }
+  }
+  rlFilter();
+  document.getElementById('page-rawlist').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+const SUB_TAB_CONFIG = {
+  'overview-p0':  { label:'用户路径中断', badge:'造成流失，影响转化，造成客诉量大', badgeColor:'#ef4444', bg:'rgba(239,68,68,0.12)', priFilter:['P0'] },
+  'overview-p00': { label:'文案问题',     badge:'修复快，影响用户认知',             badgeColor:'#ef4444', bg:'rgba(239,68,68,0.12)', priFilter:['P0'], cnFilter:['文案','说明','描述','信息不清','内容','表达'] },
+  'overview-p1c': { label:'多端一致性',  badge:'能用，但影响品牌信任和平台专业性', badgeColor:'#f5b945', bg:'rgba(245,185,69,0.15)', priFilter:['P0','P0-bug','P1','P1-lack','P2','P3'], cnFilter:['三星设备','Android 端','iOS 端','安卓端','苹果端','Web端','MT4端','MT5端','PC端','多端','不同设备','英国不可用'] },
+  'overview-p1f': { label:'功能缺失',    badge:'能用，但缺少竞争力',               badgeColor:'#f5b945', bg:'rgba(245,185,69,0.15)', priFilter:['P1-lack'] },
+  'overview-p2':  { label:'体验建议',    badge:'能用，但可能有潜在影响',           badgeColor:'#facc15', bg:'rgba(250,204,21,0.15)', priFilter:['P2'] },
+  'overview-p2u': { label:'动效问题',    badge:'影响品牌信任和平台专业性',         badgeColor:'#facc15', bg:'rgba(250,204,21,0.15)', priFilter:['P2'], cnFilter:['动画','界面','UI','视觉','样式','布局','显示','图标','颜色','专业'] },
+  'overview-defect': { label:'体验缺陷', badge:'功能存在但表现异常/延迟/不符预期', badgeColor:'#f97316', bg:'rgba(249,115,22,0.12)', priFilter:['P1'] },
+  'overview-bug': { label:'系统 Bug',         badge:'非预期行为，需技术排查',             badgeColor:'#f03d3d', bg:'rgba(240,61,61,0.12)',  priFilter:['P0-bug'],
+    cnFilter:['只能关闭','无法开仓','无法下单','显示为0','显示为 0','盈利为0','跟单bug','跟单异常','模拟账户','切换成模拟','实盘切换','收藏消失','找不到策略','止损错','止损未','价差 100','spread 100','异常','平仓亏','BTC 降','消失了','不显示','显示不正确','显示错误','瞬间','突然'] },
+};
+
+
+
+var currentIssueTabKey = 'overview-p0'; // 默认第一个
+
+function switchIssueTab(key, el) {
+  currentIssueTabKey = key;
+
+  var bar = document.getElementById('issuetype-tab-bar');
+  if (bar) bar.querySelectorAll('.sub-tab-item').forEach(function(t){ t.classList.remove('active'); });
+  if (el) el.classList.add('active');
+
+  var page = document.getElementById('page-issuetype');
+  if (page) page.querySelectorAll('.sub-page').forEach(function(p){ p.style.display='none'; });
+  var target = document.getElementById('it-' + key);
+  if (target) target.style.display = 'block';
+  renderIssueTab(key);
+}
+
+function renderIssueTab(key) {
+  var cfg = SUB_TAB_CONFIG[key];
+  if (!cfg) return;
+  var page = document.getElementById('it-' + key);
+  if (!page) return;
+
+  var rangeKey = currentTimeRange || 'all';
+  var data = allFeedback.filter(function(r){ return inRange(r.date, rangeKey); });
+  var filtered = data.filter(function(r){ return cfg.priFilter.indexOf(r.priority) > -1; });
+  if (cfg.cnFilter && cfg.cnFilter.length) {
+    filtered = filtered.filter(function(r){
+      return cfg.cnFilter.some(function(kw){ return (r.cn||'').includes(kw) || (r.original||'').toLowerCase().includes(kw.toLowerCase()); });
+    });
+  }
+  var total = filtered.length;
+  var byMod = {};
+  filtered.forEach(function(r){
+    var mod = modMap2[r.module||'其他'] || r.module || '其他';
+    if (!byMod[mod]) byMod[mod] = [];
+    byMod[mod].push(r);
+  });
+  var modOrder = ['支付','账户','CFDs交易','Copy Trading','金融','IB','其他','无效'];
+  var modColors = {'支付':'#3d8ef8','账户':'#f5b945','CFDs交易':'#a855f7','Copy Trading':'#9b6dff','金融':'#3d8ef8','IB':'#f03d3d','其他':'#8b95b8','无效':'#3a4055'};
+  Object.keys(byMod).forEach(function(k){ if (modOrder.indexOf(k)<0) modOrder.push(k); });
+
+  var html = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">'
+    + '<div style="font-size:16px;font-weight:600;color:#fff;">' + cfg.label + '</div>'
+    + '<span style="background:' + cfg.bg + ';color:' + cfg.badgeColor + ';border-radius:4px;padding:3px 12px;font-size:11px;font-weight:600;">' + cfg.badge + '</span>'
+    + '<span style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text3);margin-left:auto;">' + total + ' 条反馈</span>'
+    + '</div>';
+
+  if (total === 0) {
+    html += '<div style="padding:48px;text-align:center;color:var(--text3);font-size:13px;">该时间段内暂无相关反馈</div>';
+    page.innerHTML = html; return;
+  }
+
+  var gIdx = 0;
+  modOrder.forEach(function(mod) {
+    var items = byMod[mod];
+    if (!items || !items.length) return;
+    var mc = modColors[mod] || '#8b95b8';
+    var gid = 'itg-' + key.replace(/-/g,'') + '-' + gIdx++;
+    html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;">'
+      + '<div onclick="toggleStGroup(\'' + gid + '\')" style="display:flex;align-items:center;gap:10px;padding:13px 18px;cursor:pointer;transition:background .15s;" onmouseover="this.style.background=\'var(--surface2)\'" onmouseout="this.style.background=\'transparent\'">'
+      +   '<span style="width:8px;height:8px;border-radius:50%;background:' + mc + ';box-shadow:0 0 5px ' + mc + '88;flex-shrink:0;"></span>'
+      +   '<span style="font-size:13px;font-weight:600;color:var(--text);flex:1;">' + mod + '</span>'
+      +   '<span style="background:var(--surface3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px;font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text2);">' + items.length + ' 条</span>'
+      +   '<svg id="' + gid + '-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" style="transition:transform .25s;margin-left:8px;flex-shrink:0;"><path d="M3 5l4 4 4-4" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '</div>'
+      + '<div id="' + gid + '" style="display:none;border-top:1px solid var(--border);">'
+      +   '<div style="display:grid;grid-template-columns:140px 1fr 1fr 80px;gap:10px;padding:8px 18px;background:var(--surface2);">'
+      +     '<div style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:1px;color:var(--text3);">日期·用户·手机号</div>'
+      +     '<div style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:1px;color:var(--text3);">原文</div>'
+      +     '<div style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:1px;color:var(--text3);">中文翻译</div>'
+      +     '<div style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:1px;color:var(--text3);">国家</div>'
+      +   '</div>'
+      + items.map(function(r) {
+          var origSafe = (r.original||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+          return '<div style="display:grid;grid-template-columns:140px 1fr 1fr 80px;gap:10px;padding:9px 18px;border-bottom:1px solid rgba(44,48,64,.35);align-items:start;font-size:12px;">'
+            + '<span style="color:var(--text3);font-family:\'DM Mono\',monospace;font-size:10px;line-height:1.5;">' + r.date + '<br>' + (r.user||'匿名').slice(0,14) + '</span>'
+            + '<span style="color:#8b95b8;line-height:1.6;">' + origSafe + '</span>'
+            + '<span style="color:var(--text2);line-height:1.6;">' + (r.cn||'—') + '</span>'
+            + '<span style="color:var(--text3);font-family:\'DM Mono\',monospace;font-size:10px;">' + (r.country||'') + '</span>'
+            + '</div>';
+        }).join('')
+      + '</div>'
+      + '</div>';
+  });
+  page.innerHTML = html;
+}
+
+function toggleStGroup(id) {
+  var body = document.getElementById(id);
+  var arrow = document.getElementById(id + '-arrow');
+  if (!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+
+
+// Resolve links against the actual tabs, including the default unqualified URL.
+function selectView(requested) {
+  const tabs = Array.from(document.querySelectorAll('.nav-item[data-view]'));
+  const tab = tabs.some(n=>n.dataset.view === requested) ? requested : 'overview';
+  tabs.forEach(n=>{
+    const active = n.dataset.view === tab;
+    n.classList.toggle('active',active);
+    n.setAttribute('aria-pressed',String(active));
+    document.getElementById('page-'+n.dataset.view).classList.toggle('active',active);
+  });
+  return tab;
+}
+
+function switchTab(requested) {
+  const tab = selectView(requested);
+  const url = new URL(location.href);
+  url.searchParams.set('view',tab);
+  history.replaceState(history.state,'',url);
+
+  if (tab === 'issuetype') {
+    var _itKey = currentIssueTabKey || 'overview-p0';
+
+    var _itPage = document.getElementById('page-issuetype');
+    if (_itPage) _itPage.querySelectorAll('.sub-page').forEach(function(p){ p.style.display='none'; });
+    var _itTarget = document.getElementById('it-' + _itKey);
+    if (_itTarget) _itTarget.style.display = 'block';
+    renderIssueTab(_itKey);
+  }
+
+  if (tab === 'overview') requestAnimationFrame(()=>renderDailyTrend(currentTimeRange || 'all'));
+  if (tab === 'riskcat') {
+    renderRiskCat(currentTimeRange || 'all');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  selectView(new URLSearchParams(location.search).get('view'));
+  centerActiveNav();
+  rebuildTimeRanges();
+  applyTimeFilter('all');
+  setTimeout(function(){ renderDailyTrend(currentTimeRange); }, 80);
+
+  window.addEventListener('resize', function(){
+    clearTimeout(window._resizeTimer);
+    window._resizeTimer = setTimeout(function(){ renderDailyTrend(currentTimeRange || 'all'); }, 120);
+  });
+});
+
+function renderKPIs(rangeKey) {
+  rangeKey = rangeKey || 'all';
+  var data = allFeedback.filter(function(r){ return inRange(r.date, rangeKey); });
+  var total = data.length;
+  if (!total) return;
+
+  function count(mod) {
+    return data.filter(function(r){ return r.module === mod; }).length;
+  }
+  function pct(n) { return (n/total*100).toFixed(1) + '%'; }
+
+  var pay    = count('支付');
+  var acc    = count('账户');
+  var cfd    = count('CFDs交易');
+  var copy   = count('Copy Trading');
+  var wallet = count('金融');
+  var ib     = count('IB');
+  var other  = count('其他');
+  var inv    = count('无效');
+
+  function set(id, val) { var el=document.getElementById(id); if(el) el.textContent=val; }
+
+  set('kpi-total', total);
+  set('kpi-pay',    pay);    set('kpi-pay-sub',    '占比 ' + pct(pay));
+  set('kpi-acc',    acc);    set('kpi-acc-sub',    '占比 ' + pct(acc));
+  set('kpi-cfd',    cfd);    set('kpi-cfd-sub',    '占比 ' + pct(cfd));
+  set('kpi-copy',   copy);   set('kpi-copy-sub',   '占比 ' + pct(copy));
+  set('kpi-wallet', wallet); set('kpi-wallet-sub', '占比 ' + pct(wallet));
+  set('kpi-ib',     ib);     set('kpi-ib-sub',     '占比 ' + pct(ib));
+  set('kpi-other',  other);  set('kpi-other-sub',  '占比 ' + pct(other));
+  set('kpi-inv',    inv);    set('kpi-inv-sub',    '占比 ' + pct(inv));
+}
+
+function renderVoices(rangeKey) {
+  rangeKey = rangeKey || 'all';
+  var filtered = allFeedback.filter(function(r){ return inRange(r.date, rangeKey); });
+
+
+  var p3Pool = filtered.filter(function(r){ return r.priority === 'P3'; });
+
+  var posStrong = /(?:^|[^不没])(?:很好|非常好|最好|好用|好棒|很棒|超棒|喜欢|流畅|顺畅|满意|满分|不错|优秀|赞|靠谱|值得|nice|good|great|best|love|excellent|amazing|awesome|fantastic|perfect)|^好$|^赞$|^very good|^vantage.{0,8}safe|safe in/i;
+
+  var notPureGood = /[?？]|为什么|如何|哪里|怎么|不能|无法|帮帮|帮忙|请问|请帮|请解决|请激活|请添加|请修改|请发送|请检查|不显示|没收到|未到账|失败|错误|问题|延迟|被拒|限制|被封|verifizier|verify|please help|help me|why|how|where|cannot|can't|unable|not work|doesn't|didn't|fail|error|problem|issue|reject/i;
+
+  var negStrong = /垃圾|烂透|很烂|差劲|太差|很差|极差|最差|骗子|骗局|诈骗|骗钱|可惜|失望|后悔|无语|心寒|崩溃|离谱|心累|不值|不配|白费|浪费|一星|1\s*星|1\s*分|连\s*1\s*分|差评|坑|黑心|举报|不道德|没用|无用|tot|scam|fraud|liar|useless|terrible|worst|pathetic|horrible|awful|shocking|disgusting|disappoint|regret|pity|crap|trash|garbage/i;
+  var notPureBad = /请帮|请解决|请检查|请激活|请添加|请修改|请发送|请联系|麻烦帮|麻烦您|帮我看|帮我查|帮我处理|please help|please check|please solve|kindly|could you/i;
+
+  function isShort(t){ return t && t.length > 1 && t.length <= 50; }
+  function pickFrom(pool, strongRe, excludeRe, maxN){
+    var out = [];
+    var seen = {};
+    for (var i=0; i<pool.length && out.length < maxN; i++) {
+      var r = pool[i];
+      var t = (r.cn || r.original || '').trim();
+      if (!t) continue;
+      if (!strongRe.test(t)) continue;
+      if (excludeRe.test(t)) continue;
+
+      var key = (r.user||'') + '|' + t;
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(r);
+    }
+    return out;
+  }
+
+  var posQuotes = pickFrom(p3Pool.filter(function(r){return isShort(r.cn||r.original);}), posStrong, notPureGood, 6);
+  if (posQuotes.length < 3) {
+    var more = pickFrom(filtered.filter(function(r){
+      return p3Pool.indexOf(r) < 0 && isShort(r.cn||r.original);
+    }), posStrong, notPureGood, 6 - posQuotes.length);
+    posQuotes = posQuotes.concat(more);
+  }
+
+  var negQuotes = pickFrom(p3Pool, negStrong, notPureBad, 6);
+  if (negQuotes.length < 3) {
+    var more2 = pickFrom(filtered.filter(function(r){ return p3Pool.indexOf(r) < 0; }),
+                         negStrong, notPureBad, 6 - negQuotes.length);
+    negQuotes = negQuotes.concat(more2);
+  }
+
+  function makeQuote(r, isNeg) {
+    var borderColor = isNeg ? 'rgba(240,61,61,0.3)' : 'rgba(0,192,118,0.3)';
+    return '<div style="border-left:2px solid ' + borderColor + ';padding:10px 14px;margin-bottom:10px;border-radius:0 6px 6px 0;background:rgba(255,255,255,0.02);">'
+      + '<div style="font-size:13px;color:var(--text);line-height:1.65;margin-bottom:5px;">' + (r.cn||r.original||'').slice(0,100) + '</div>'
+      + '<div style="font-size:11px;color:var(--text3);font-family:\'DM Mono\',monospace;">— ' + (r.user||'匿名') +  + ' · ' + (r.date||'') + '</div>'
+      + '</div>';
+  }
+
+  var posEl = document.getElementById('voice-pos');
+  var negEl = document.getElementById('voice-neg');
+  if (posEl) posEl.innerHTML = posQuotes.length
+    ? posQuotes.map(function(r){ return makeQuote(r, false); }).join('')
+    : '<div style="color:var(--text3);font-size:13px;padding:10px;">该时段暂无正向好评</div>';
+  if (negEl) negEl.innerHTML = negQuotes.length
+    ? negQuotes.map(function(r){ return makeQuote(r, true); }).join('')
+    : '<div style="color:var(--text3);font-size:13px;padding:10px;">该时段暂无负面情绪</div>';
+}
+
+var currentRiskCatModule = '支付';
+
+function switchRiskCatTab(modKey, el) {
+  currentRiskCatModule = modKey;
+  var bar = document.getElementById('riskcat-tab-bar');
+  if (bar) bar.querySelectorAll('.sub-tab-item').forEach(function(t){ t.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  renderRiskCat(currentTimeRange || 'all');
+}
+
+
+
+
+
+var FREQ_TOPICS = {
+  '支付': [
+    {name:'MT5 服务器迁移后无法登录与交易', kws:['MT5','MetaTrader','Meta 5','Meta5','服务器迁移','服务器名称','VantageMarkets','VantageInternational','migrating']},
+    {name:'提款 / 出金未到账 / 服务维护', kws:['提款','提现','出金','withdraw','款项未到','服务维护','正在维护','维护中','款项','到账','未收到','请等多久','收不到','延迟','wd belum','款没','钱没']},
+    {name:'入金 / 充值未到账', kws:['存款','充值','入金','deposit','扣款','双重扣','未入账','到账','存入']},
+    {name:'提款绑定卡 / 账户错误', kws:['不是我的','不认识','错误的银行卡','信用卡不是我','旧卡','旧Visa','卡 ****','账户不是']},
+    {name:'人脸 / KYC 验证阻断支付', kws:['人脸','人脸锁','人脸识别','文件验证','身份验证','人脸无法','验证失败','文档无法','证件']},
+    {name:'OTP / 验证码收不到', kws:['OTP','验证码','收不到','短信','无法发送验证码']},
+    {name:'账户被封 / 限制 / 仅平仓', kws:['账户被限制','账户限制','被封','被冻结','封锁','审核中','受限','仅平仓','只能关闭','close only']},
+    {name:'本地支付方式缺失（UPI/印度银行/Pix）', kws:['UPI','卢比','本地银行','印度银行','Pix','本地商业','EasyPaisa','JazzCash','rupees']},
+    {name:'IB 转账 / 资金划转问题', kws:['IB转账','IB 转账','转账','资金划转','划转','转到另一个账户','账户之间转账']},
+  ],
+  '账户': [
+    {name:'MT5 / MT4 登录 / 服务器连接问题', kws:['MT5','MT4','MetaTrader','Meta 5','Meta5','登录名','连接到MT','登录ID','服务器账户密码','服务器名称','VantageMarkets','VantageInternational']},
+    {name:'账户无法登录 / 一直缓冲', kws:['账户进不了','进不去','无法登录','登录不了','登不上','无法访问','一直缓冲','一直在缓冲','卡顿']},
+    {name:'开立 / 创建账户失败', kws:['开立真实账户','开通真实账户','创建新交易账户','创建账户','无法开户','无法开通','开户','开子账户','卡在验证','开立账户','open account','live account','伊斯兰账户','swap free','EUR','Unsupported']},
+    {name:'修改个人信息（姓名/生日/电话/地址）', kws:['姓氏','改姓','姓名','名字','出生日期','电话号码','更改手机号','邮箱地址','更改邮箱','地址验证','后缀','修改密码','UID 被切换','UID被切换','移除']},
+    {name:'KYC / 身份验证 / 人脸识别失败', kws:['KYC','身份验证','文件一直被拒','护照','证件','认证无法','居住证明','人脸','人脸无法','无法完成验证','人脸识别','卡在验证','文件验证','上传']},
+    {name:'删除 / 注销账户', kws:['删除我的账户','注销账户','永久删除','删除账户','注销我的','删除这个 ID','注销']},
+    {name:'忘记密码 / 安全码 / 验证码', kws:['忘记','安全码','申请新密码','重新分配','重置','服务器账户密码','收不到验证码','OTP','短信']},
+    {name:'账户被封 / Close Only', kws:['账户被限制','账户限制','被封','被冻结','解除账户限制','审查中','close only','仅平仓','受限']},
+    {name:'通知/邮件设置', kws:['每天收到','发送所有持仓','Dashboard邮件','停止发送','取消每天','通知设置','通知菜单','自定义通知']},
+  ],
+  'CFDs交易': [
+    {name:'仅平仓 / 无法开仓 / 无法平仓', kws:['只能关闭','close only','无法开仓','无法下单','开仓被拒','不允许交易','无法再开仓','高级账户不允许','无法平仓','不让客户平仓','不能平仓','平仓延迟']},
+    {name:'止损止盈 / 订单执行异常', kws:['止损','止盈','限价','挂单','买单','订单','没有被执行','没有被激活','不明原因平仓','结算错误','保证金被降低','仓位被触发','晚 10 秒','导致亏损']},
+    {name:'图表 / 界面 / 时区问题', kws:['图表','界面','时区','显示不完整','改版','拖拽','全屏','蜡烛','多仓位','日期格式','Webtrader','移动应用']},
+    {name:'交易品种 / 平台连接', kws:['XAUUSD','黄金','品种','cTrader','找不到我的软件','交易遇到问题','外汇交易员']},
+    {name:'修改杠杆 / 保证金', kws:['杠杆','保证金']},
+    {name:'功能建议 / 缺失', kws:['希望','建议','请添加','增加','支持阿拉伯语','追踪止盈','爆仓价格','请恢复','显示爆仓','PNL显示','缺少','升级']},
+    {name:'App 卡顿 / Bug', kws:['卡顿','bug','Bug','闪退','崩溃','卡死','白屏']},
+  ],
+  'IB': [
+    {name:'IB / 合作伙伴代码问题', kws:['IB代码','推荐码','合作伙伴代码','经纪商代码','IB号码','IB 编号','IB编号','合作伙伴','推荐人','填错了 IB','partner code','伙伴代码','rebate']},
+    {name:'IB 转账 / 发送 / 删除', kws:['IB转账','无法发送我的 IB','无法发送','处理中','转移到','好几周','七天','删除以下 IB','删除 IB','删除IB','IB 合作关系']},
+    {name:'IB 申请 / 结构调整 / 销售', kws:['IB申请','子IB','IB结构','申请合作','关联了IB','申请','IB 销售','IB销售','MAM','LPOA']},
+  ],
+  'Copy Trading': [
+    {name:'跟单收益 / 盈亏显示 Bug', kws:['收益','盈亏','盈利金额','显示为0','显示不正确','显示有Bug','没有收益','复制效果','最佳复制','跟单结果']},
+    {name:'跟单订阅 / 退订 / 资金锁定', kws:['关闭订阅','取消订阅','copy trading','无法使用 copy','无法使用跟单','跟单功能','订阅','retiro','copy 账户','跟单交易订阅']},
+    {name:'跟单账户与实盘资金转移', kws:['跟单账户','实盘账户','转账','安全码','资金从跟单','copy 账户']},
+  ],
+  '金融': [
+    {name:'钱包/USDT 转账问题', kws:['钱包','USDT','BEP20','BSC','wallet','加密']},
+  ],
+};
+
+var FREQ_CAT_DEFS = [
+  {label:'支付',          color:'#3d8ef8', key:'支付'},
+  {label:'账户',          color:'#f5b945', key:'账户'},
+  {label:'CFDs 交易',    color:'#f03d3d', key:'CFDs交易'},
+  {label:'Copy Trading', color:'#9b6dff', key:'Copy Trading'},
+  {label:'金融',       color:'#3d8ef8', key:'金融'},
+  {label:'IB',           color:'#8b95b8', key:'IB'},
+];
+
+function freqParseDate(s) {
+  if (!s) return null;
+  var p = String(s).split('-');
+  if (p.length < 2) return null;
+  return new Date(DATA_YEAR, parseInt(p[0],10)-1, parseInt(p[1],10));
+}
+
+
+
+
+function clusterByTopic(items, catKey) {
+  var topics = FREQ_TOPICS[catKey] || [];
+
+  var allDates = allFeedback.map(function(r){ return freqParseDate(r.date); }).filter(Boolean);
+  if (!allDates.length) return [];
+  var latest = new Date(Math.max.apply(null, allDates.map(function(d){ return d.getTime(); })));
+  var DAY = 86400000;
+
+  function weekIndex(d) {
+    if (!d) return -1;
+    var diff = Math.floor((latest - d) / DAY);
+    if (diff >= 0 && diff <= 6)  return 0; // 最近一周
+    if (diff >= 7 && diff <= 13) return 1; // 上一周
+    if (diff >= 14 && diff <= 20) return 2; // 上上周
+    return -1; // 三周窗口之外
+  }
+
+  var buckets = topics.map(function(t){ return {name:t.name, items:[]}; });
+  items.forEach(function(r) {
+
+    var text = ((r.cn||'') + ' ' + (r.original||'')).toLowerCase();
+    for (var i=0;i<topics.length;i++) {
+      var hit = topics[i].kws.some(function(k){
+        return text.indexOf(String(k).toLowerCase()) !== -1;
+      });
+      if (hit) { buckets[i].items.push(r); break; }
+    }
+  });
+
+  return buckets.map(function(b) {
+      var wk = [0,0,0];
+      var inWindow = [];
+      b.items.forEach(function(r) {
+        var wi = weekIndex(freqParseDate(r.date));
+        if (wi >= 0) { wk[wi]++; inWindow.push(r); }
+      });
+      inWindow.sort(function(a,c){
+        var da = freqParseDate(a.date), dc = freqParseDate(c.date);
+        return (dc?dc.getTime():0) - (da?da.getTime():0);
+      });
+      var continuous = wk[0] > 0 && wk[1] > 0 && wk[2] > 0;
+      return {name:b.name, items:inWindow, total:inWindow.length, continuous:continuous};
+    })
+    .filter(function(b){ return b.continuous; })
+    .sort(function(a,b){ return b.total - a.total; });
+}
+
+function renderFreq(rangeKey) {
+  var el = document.getElementById('freq-list');
+  if (!el) return;
+
+  var data = allFeedback;
+
+  el.innerHTML = FREQ_CAT_DEFS.map(function(cat, ci) {
+    var catItems = data.filter(function(r){ return (modMap2[r.module||'其他']||r.module) === cat.key; });
+    var topics = clusterByTopic(catItems, cat.key);
+
+    var bodyHtml = '';
+    if (!topics.length) {
+      bodyHtml = '<div style="padding:16px 22px;font-size:13px;color:var(--text3);">暂无高频问题（连续三周均出现才计入）</div>';
+    } else {
+      bodyHtml = topics.map(function(tp, ti) {
+        var rowsHtml = tp.items.map(function(r) {
+          var origSafe = (r.original||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+          return '<div style="display:flex;gap:10px;padding:8px 0 8px 8px;border-bottom:1px solid rgba(44,48,64,.35);">'
+            + '<span style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--text3);flex-shrink:0;margin-top:4px;min-width:42px;">' + (r.date||'--') + '</span>'
+            + '<div style="flex:1;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start;">'
+            +   '<span style="font-size:12px;color:#8b95b8;line-height:1.6;word-break:break-word;">' + origSafe + (r.rts?' <span class="tag tag-rts">RTS</span>':'') + '</span>'
+            +   '<span style="font-size:12px;color:var(--text2);line-height:1.6;word-break:break-word;text-align:left;">' + (r.cn||'—') + '</span>'
+            + '</div>'
+            + '<span style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--text3);flex-shrink:0;white-space:nowrap;margin-top:3px;margin-left:10px;min-width:80px;text-align:right;">' + (r.user||'匿名') +  + '</span>'
+            + '</div>';
+        }).join('');
+
+        var tid = ci + '-' + ti;
+        return '<div style="margin:0 14px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;">'
+          + '<div onclick="toggleFreqTopic(\'' + tid + '\')" style="display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;" onmouseover="this.style.background=\'var(--surface3)\'" onmouseout="this.style.background=\'transparent\'">'
+          +   '<span style="font-size:11px;font-weight:700;color:' + cat.color + ';font-family:\'DM Mono\',monospace;flex-shrink:0;">#' + (ti+1) + '</span>'
+          +   '<span style="font-size:13px;font-weight:600;color:var(--text);flex:1;">' + tp.name + '</span>'
+          +   '<span style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:2px 10px;font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text2);">' + tp.items.length + ' 条</span>'
+          +   '<svg id="fq-tarrow-' + tid + '" width="12" height="12" viewBox="0 0 14 14" fill="none" style="transition:transform .25s;flex-shrink:0;"><path d="M5 3l4 4-4 4" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          + '</div>'
+          + '<div id="fq-tbody-' + tid + '" style="display:none;padding:6px 16px 12px;border-top:1px solid var(--border);">'
+          +   rowsHtml
+          + '</div>'
+          + '</div>';
+      }).join('');
+    }
+
+    var topicCount = topics.length;
+    return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;">'
+      + '<div onclick="toggleFreqCat(' + ci + ')" style="display:flex;align-items:center;gap:14px;padding:16px 20px;cursor:pointer;transition:background .15s;" onmouseover="this.style.background=\'var(--surface2)\'" onmouseout="this.style.background=\'transparent\'">'
+      +   '<span style="width:10px;height:10px;border-radius:50%;background:' + cat.color + ';flex-shrink:0;box-shadow:0 0 6px ' + cat.color + '66;"></span>'
+      +   '<span style="font-size:14px;font-weight:600;color:var(--text);flex:1;">' + cat.label + '</span>'
+      +   '<span style="font-size:12px;color:var(--text3);">' + (topicCount ? topicCount + ' 个高频问题' : '无高频问题') + '</span>'
+
+      +   '<svg id="fq-carrow-' + ci + '" width="14" height="14" viewBox="0 0 14 14" fill="none" style="transition:transform .25s;flex-shrink:0;"><path d="M5 3l4 4-4 4" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '</div>'
+      + '<div id="fq-cbody-' + ci + '" style="display:none;padding:12px 0;border-top:1px solid var(--border);">'
+      +   bodyHtml
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function toggleFreqCat(ci) {
+  var body = document.getElementById('fq-cbody-' + ci);
+  var arrow = document.getElementById('fq-carrow-' + ci);
+  if (!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.style.transform = open ? 'rotate(0deg)' : 'rotate(90deg)';
+}
+
+function toggleFreqTopic(tid) {
+  var body = document.getElementById('fq-tbody-' + tid);
+  var arrow = document.getElementById('fq-tarrow-' + tid);
+  if (!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.style.transform = open ? 'rotate(0deg)' : 'rotate(90deg)';
+}
+
+
+
+
+function renderRiskCat(rangeKey) {
+  rangeKey = rangeKey || currentTimeRange || 'all';
+  var el = document.getElementById('riskcat-content');
+  if (!el) return;
+
+  var modKey = currentRiskCatModule || '支付';
+  var data = allFeedback.filter(function(r){ return inRange(r.date, rangeKey); });
+  var modItems = data.filter(function(r){
+    var mapped = modMap2[r.module||'其他'] || r.module || '其他';
+
+    if (modKey === '无效') return r.module === '无效';
+    return mapped === modKey;
+  });
+
+  var ISSUE_TYPES = [
+    { key:'p0',      label:'用户路径中断', badge:'完全无法完成核心操作，造成流失',        badgeColor:'#ef4444', bg:'rgba(239,68,68,0.15)',      borderColor:'#ef4444' },
+    { key:'p00',     label:'文案问题',     badge:'修复快，影响用户认知',                   badgeColor:'#ef4444', bg:'rgba(239,68,68,0.10)',      borderColor:'#ef4444' },
+    { key:'p1c',     label:'多端一致性',   badge:'影响品牌信任和平台专业性',               badgeColor:'#f5b945', bg:'rgba(245,185,69,0.15)',     borderColor:'#f5b945' },
+    { key:'p1f',     label:'功能缺失',     badge:'能用，但缺少竞争力',                     badgeColor:'#f5b945', bg:'rgba(245,185,69,0.15)',     borderColor:'#f5b945' },
+    { key:'p2',      label:'体验建议',     badge:'能用，但可能有潜在影响',                 badgeColor:'#facc15', bg:'rgba(250,204,21,0.15)',     borderColor:'#facc15' },
+    { key:'p2u',     label:'动效问题',     badge:'影响品牌信任和平台专业性',               badgeColor:'#facc15', bg:'rgba(250,204,21,0.15)',     borderColor:'#facc15' },
+    { key:'defect',  label:'体验缺陷',     badge:'功能存在但表现异常/延迟/不符预期',       badgeColor:'#f97316', bg:'rgba(249,115,22,0.12)',     borderColor:'#f97316' },
+    { key:'bug',     label:'系统 Bug',     badge:'非预期行为，需技术排查',                 badgeColor:'#f03d3d', bg:'rgba(240,61,61,0.12)',      borderColor:'#f03d3d' },
+  ];
+
+  function matchIssueType(r, itKey) {
+    var cfg = SUB_TAB_CONFIG['overview-' + itKey];
+    if (!cfg) return false;
+    if (cfg.priFilter.indexOf(r.priority) === -1) return false;
+    if (cfg.cnFilter && cfg.cnFilter.length) {
+      return cfg.cnFilter.some(function(kw){
+        return (r.cn||'').includes(kw) || (r.original||'').toLowerCase().includes(kw.toLowerCase());
+      });
+    }
+    return true;
+  }
+
+  var buckets = {};
+  ISSUE_TYPES.forEach(function(it){ buckets[it.key] = []; });
+  modItems.forEach(function(r) {
+    for (var i=0; i<ISSUE_TYPES.length; i++) {
+      if (matchIssueType(r, ISSUE_TYPES[i].key)) {
+        buckets[ISSUE_TYPES[i].key].push(r);
+        return;
+      }
+    }
+
+  });
+
+  var modTotal = modItems.length;
+  var modColors = {'支付':'#3d8ef8','账户':'#f5b945','CFDs交易':'#f03d3d','Copy Trading':'#9b6dff','金融':'#3d8ef8','IB':'#8b95b8','其他':'#8b95b8','无效':'#3a4055'};
+  var mc = modColors[modKey] || '#8b95b8';
+
+  var html = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">'
+    + '<span style="width:10px;height:10px;border-radius:50%;background:'+mc+';box-shadow:0 0 6px '+mc+'66;flex-shrink:0;"></span>'
+    + '<span style="font-size:16px;font-weight:600;color:var(--text);">' + modKey + '</span>'
+    + '<span style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text3);">' + modTotal + ' 条反馈</span>'
+
+    + '</div>';
+
+  if (modTotal === 0) {
+    html += '<div style="padding:48px;text-align:center;color:var(--text3);font-size:13px;">该时间段内暂无相关反馈</div>';
+    el.innerHTML = html; return;
+  }
+
+  if (modKey === '其他' || modKey === '无效') {
+    var gid = 'rc2-' + modKey + '-all';
+    var rowsHtml = modItems.map(function(r) {
+      var origSafe = (r.original||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return '<div style="display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;padding:9px 20px;border-bottom:1px solid rgba(44,48,64,.35);align-items:start;font-size:12px;">'
+        + '<span style="color:#8b95b8;line-height:1.6;word-break:break-word;">' + origSafe + (r.rts?' <span class="tag tag-rts">RTS</span>':'') + '</span>'
+        + '<span style="color:var(--text2);line-height:1.6;word-break:break-word;">'
+        +   (r.cn||'—')
+        +   '<span style="display:block;font-family:\'DM Mono\',monospace;font-size:10px;color:var(--text3);margin-top:3px;">' + (r.date||'') + ' · ' + (r.user||'匿名').slice(0,18) +  + (r.country&&r.country!=='未知'?' · '+r.country:'') + '</span>'
+        + '</span>'
+        + '</div>';
+    }).join('');
+    html += '<div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid '+mc+';border-radius:10px;overflow:hidden;">'
+      + '<div onclick="toggleRc2(\''+gid+'\')" style="display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;transition:background .15s;" onmouseover="this.style.background=\'var(--surface2)\'" onmouseout="this.style.background=\'transparent\'">'
+      +   '<span style="font-size:13px;font-weight:600;color:var(--text);flex:1;">' + modKey + '</span>'
+      +   '<span style="background:var(--surface3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px;font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text2);">' + modTotal + ' 条</span>'
+      +   '<svg id="'+gid+'-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" style="transition:transform .25s;flex-shrink:0;margin-left:4px;"><path d="M3 5l4 4 4-4" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '</div>'
+      + '<div id="'+gid+'" style="display:none;border-top:1px solid var(--border);">' + rowsHtml + '</div>'
+      + '</div>';
+    el.innerHTML = html; return;
+  }
+
+  ISSUE_TYPES.forEach(function(it, idx) {
+    var items = buckets[it.key];
+
+    if (!items || items.length === 0) return;
+    var gid = 'rc2-' + modKey.replace(/[ \/]/g,'') + '-' + it.key;
+    var rowsHtml = items.map(function(r) {
+        var origSafe = (r.original||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return '<div style="display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;padding:9px 20px;border-bottom:1px solid rgba(44,48,64,.35);align-items:start;font-size:12px;">'
+          + '<span style="color:#8b95b8;line-height:1.6;word-break:break-word;">' + origSafe + (r.rts?' <span class="tag tag-rts">RTS</span>':'') + '</span>'
+          + '<span style="color:var(--text2);line-height:1.6;word-break:break-word;">'
+          +   (r.cn||'—')
+          +   '<span style="display:block;font-family:\'DM Mono\',monospace;font-size:10px;color:var(--text3);margin-top:3px;">' + (r.date||'') + ' · ' + (r.user||'匿名').slice(0,18) +  + (r.country&&r.country!=='未知'?' · '+r.country:'') + '</span>'
+          + '</span>'
+          + '</div>';
+      }).join('');
+
+    html += '<div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ' + it.borderColor + ';border-radius:10px;margin-bottom:10px;overflow:hidden;">'
+
+      + '<div onclick="toggleRc2(\'' + gid + '\')" style="display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;transition:background .15s;" onmouseover="this.style.background=\'var(--surface2)\'" onmouseout="this.style.background=\'transparent\'">'
+      +   '<span style="font-size:13px;font-weight:600;color:var(--text);flex:1;">' + it.label + '</span>'
+      +   (it.badge ? '<span style="background:'+it.bg+';color:'+it.badgeColor+';border-radius:4px;padding:2px 10px;font-size:11px;font-weight:600;">'+it.badge+'</span>' : '')
+      +   '<span style="background:var(--surface3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px;font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text2);margin-left:8px;">'
+      +     (items.length) + ' 条'
+      +   '</span>'
+      +   '<svg id="' + gid + '-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" style="transition:transform .25s;flex-shrink:0;margin-left:4px;"><path d="M3 5l4 4 4-4" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '</div>'
+
+      + '<div id="' + gid + '" style="display:none;border-top:1px solid var(--border);">'
+      +   rowsHtml
+      + '</div>'
+      + '</div>';
+  });
+
+  el.innerHTML = html;
+}
+
+function toggleRc2(gid) {
+  var body = document.getElementById(gid);
+  var arrow = document.getElementById(gid + '-arrow');
+  if (!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+function renderDailyTrend(rangeKey) {
+  rangeKey = rangeKey || currentTimeRange || 'all';
+  var canvas = document.getElementById('daily-trend-chart');
+  if (!canvas || !canvas.closest('.page.active')) return;
+
+  var isWeekly = (rangeKey === 'all');
+
+  var titleEl = canvas.parentElement && canvas.parentElement.parentElement
+    ? canvas.parentElement.parentElement.querySelector('[data-trend-title]') : null;
+
+
+  var CATS = [
+    {key:'支付',         label:'支付',         color:'#3d8ef8'},
+    {key:'账户',         label:'账户',         color:'#22c55e'},
+    {key:'CFDs交易',     label:'CFDs交易',     color:'#a855f7'},
+    {key:'Copy Trading', label:'Copy Trading', color:'#06b6d4'},
+    {key:'金融',       label:'金融',       color:'#60a5fa'},
+    {key:'IB',           label:'IB',           color:'#f03d3d'},
+    {key:'其他',         label:'其他',         color:'#8b95b8'},
+  ];
+
+  var points = [];
+  if (isWeekly) {
+
+    var weekKeys = ['week6','week5','week4','week3','week2','week1','week0'];
+    weekKeys.forEach(function(wk) {
+      var r = TIME_RANGES[wk];
+      if (!r) return;
+
+      var label = r.start.replace('-','/') + '~' + r.end.replace('-','/');
+      var pt = {label: label};
+      CATS.forEach(function(c){ pt[c.key] = 0; });
+      allFeedback.forEach(function(fb){
+        if (!inRange(fb.date, wk)) return;
+        var mod = fb.module || '其他';
+        if (pt.hasOwnProperty(mod)) pt[mod]++;
+      });
+      points.push(pt);
+    });
+  } else {
+
+    var r = TIME_RANGES[rangeKey];
+    if (!r) return;
+
+    function parseMD(s) { var p=s.split('-'); return {m:+p[0],d:+p[1]}; }
+    var sd = parseMD(r.start), ed = parseMD(r.end);
+    var startDate = new Date(DATA_YEAR, sd.m-1, sd.d);
+    var endDate   = new Date(DATA_YEAR, ed.m-1, ed.d);
+    for (var dt = new Date(startDate); dt <= endDate; dt.setDate(dt.getDate()+1)) {
+      var mm = String(dt.getMonth()+1).padStart(2,'0');
+      var dd = String(dt.getDate()).padStart(2,'0');
+      var dateStr = mm + '-' + dd;
+      var pt = {label: mm+'/'+dd};
+      CATS.forEach(function(c){ pt[c.key] = 0; });
+      allFeedback.forEach(function(fb){
+        if (fb.date !== dateStr) return;
+        var mod = modMap2[fb.module||'其他'] || fb.module || '其他';
+        if (pt.hasOwnProperty(mod)) pt[mod]++;
+      });
+      points.push(pt);
+    }
+  }
+
+  if (!points.length) return;
+
+  var DPR = window.devicePixelRatio || 1;
+
+  var container = canvas.closest('.card') || canvas.parentElement;
+  var W = container ? (container.clientWidth - 56) : 0; // 56 = 2×28 padding
+  if (W < 100) {
+
+    if (window._dtRetryTimer) clearTimeout(window._dtRetryTimer);
+    window._dtRetryCount = (window._dtRetryCount || 0) + 1;
+    if (window._dtRetryCount > 20) { window._dtRetryCount = 0; return; }
+    window._dtRetryTimer = setTimeout(function(){
+      window._dtRetryTimer = null;
+      renderDailyTrend(rangeKey);
+    }, 50);
+    return;
+  }
+  window._dtRetryCount = 0;
+  var H = 260;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  var ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+
+  var PAD = {top:20, right:20, bottom:38, left:40};
+  var cw = W - PAD.left - PAD.right;
+  var ch = H - PAD.top - PAD.bottom;
+
+  var maxVal = 0;
+  points.forEach(function(pt){
+    CATS.forEach(function(c){ if(pt[c.key] > maxVal) maxVal = pt[c.key]; });
+  });
+  var yMax = Math.ceil((maxVal || 5) / 5) * 5 + 5;
+
+  function xOf(i){ return PAD.left + (points.length > 1 ? (i/(points.length-1))*cw : cw/2); }
+  function yOf(v){ return PAD.top + ch - (v/yMax)*ch; }
+
+  function drawLine(pts, color, dashed) {
+    if (pts.length < 2) return;
+    ctx.beginPath();
+    ctx.setLineDash(dashed ? [5,4] : []);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i=0; i<pts.length-1; i++) {
+      var p0=pts[Math.max(i-1,0)], p1=pts[i], p2=pts[i+1], p3=pts[Math.min(i+2,pts.length-1)];
+      ctx.bezierCurveTo(
+        p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6,
+        p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6,
+        p2[0], p2[1]
+      );
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = '#1e2438'; ctx.lineWidth = 1;
+  for (var v=0; v<=yMax; v+=5) {
+    var y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left+cw, y); ctx.stroke();
+    ctx.fillStyle = '#52586a'; ctx.font = '10px DM Mono, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(v, PAD.left-4, y+3);
+  }
+
+  CATS.forEach(function(cat, ci) {
+    var pts = points.map(function(pt, i){ return [xOf(i), yOf(pt[cat.key])]; });
+    drawLine(pts, cat.color, false);
+
+    pts.forEach(function(pt){
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 3, 0, Math.PI*2);
+      ctx.fillStyle = cat.color; ctx.fill();
+    });
+  });
+
+  ctx.fillStyle = '#52586a';
+  ctx.font = (isWeekly ? '9px' : '10px') + ' DM Mono, monospace';
+  ctx.textAlign = 'center';
+  var step = W < 470 ? (isWeekly ? 3 : 2) : W < 700 && isWeekly ? 2 : 1;
+  points.forEach(function(pt, i){
+    if (i % step === 0 || i === points.length-1)
+      ctx.fillText(pt.label, xOf(i), H-PAD.bottom+15);
+  });
+
+  var legendEl = document.getElementById('trend-legend');
+  if (legendEl) {
+    legendEl.innerHTML = CATS.map(function(c){
+      return '<span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8b95b8;">'
+        + '<span style="width:20px;height:2px;background:' + c.color + ';display:inline-block;border-radius:1px;"></span>'
+        + c.label + '</span>';
+    }).join('');
+  }
+
+  var cardTitle = document.getElementById('trend-card-title');
+  var subtitleEl = document.getElementById('trend-subtitle');
+  if (cardTitle) cardTitle.textContent = isWeekly ? '周反馈量趋势' : '日反馈量趋势';
+  if (subtitleEl) subtitleEl.textContent = isWeekly ? 'WEEKLY FEEDBACK BY MODULE' : 'DAILY FEEDBACK BY MODULE';
+
+  var tooltip    = document.getElementById('dt-tooltip');
+  var ttDate     = document.getElementById('dt-tooltip-date');
+  var ttBody     = document.getElementById('dt-tooltip-body');
+  if (!tooltip) return;
+
+  canvas.onmousemove = function(e) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = (e.clientX - rect.left) / rect.width * W;
+    var best = -1, bestDist = Infinity;
+    points.forEach(function(pt,i){ var d=Math.abs(mx-xOf(i)); if(d<bestDist){bestDist=d;best=i;} });
+    if (best<0 || bestDist>30) { tooltip.style.display='none'; return; }
+    var pt = points[best];
+    ttDate.textContent = pt.label;
+    ttBody.innerHTML = CATS.filter(function(c){ return pt[c.key]>0; }).map(function(c){
+      return '<div style="display:flex;justify-content:space-between;gap:16px;padding:2px 0;">'
+        + '<span style="display:flex;align-items:center;gap:5px;"><span style="width:8px;height:2px;background:'+c.color+';display:inline-block;"></span>'+c.label+'</span>'
+        + '<strong>'+pt[c.key]+'</strong></div>';
+    }).join('');
+    var tx = xOf(best)+12; if(tx+160>W) tx=xOf(best)-168;
+    tooltip.style.left=tx+'px'; tooltip.style.top=PAD.top+'px'; tooltip.style.display='block';
+  };
+  canvas.onmouseleave = function(){ tooltip.style.display='none'; };
+}
+
+</script>
+
+
+
+<div id="page-rawlist" class="page">
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+    <div id="rl-search-wrap" style="position:relative;flex:1;min-width:200px;">
+      <input type="text" id="rl-search" placeholder="搜索用户名、原文或中文翻译…"
+        oninput="rlFilter()"
+        onfocus="rlShowSuggest()"
+        autocomplete="off"
+        style="width:100%;height:38px;padding:0 12px;font-size:13px;font-weight:500;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;outline:none;font-family:'DM Sans',sans-serif;box-sizing:border-box;">
+      <div id="rl-suggest-panel" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4);max-height:60vh;overflow-y:auto;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.5 4.5H13L9.5 8.5l1.5 4.5L7 10l-4 3 1.5-4.5L1 5.5h4.5L7 1z" stroke="var(--accent)" stroke-width="1.2" stroke-linejoin="round"/></svg>
+          <span style="font-size:11px;font-weight:600;color:var(--accent);letter-spacing:1px;">猜你想搜 · 各板块高频词汇</span>
+        </div>
+        <div id="rl-suggest-content"></div>
+      </div>
+    </div>
+    <select id="rl-module" onchange="rlFilter();rlSelectColor(this)"
+      style="height:38px;padding:0 12px;font-size:13px;font-weight:500;min-width:120px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);border-radius:8px;outline:none;font-family:'DM Sans',sans-serif;cursor:pointer;">
+      <option value="">全部模块</option>
+      <option>支付</option><option>账户</option>
+      <option>CFDs交易</option><option>Copy Trading</option>
+      <option>金融</option><option>IB</option><option>其他</option><option>无效</option>
+    </select>
+    <select id="rl-priority" onchange="rlFilter();rlSelectColor(this)"
+      style="height:38px;padding:0 12px;font-size:13px;font-weight:500;min-width:150px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);border-radius:8px;outline:none;font-family:'DM Sans',sans-serif;cursor:pointer;">
+      <option value="">全部问题类型</option>
+      <option value="P0">用户路径中断</option>
+      <option value="P0-bug">系统Bug</option>
+      <option value="P1">体验缺陷</option>
+      <option value="P1-lack">功能缺失</option>
+      <option value="P2">体验建议</option>
+      <option value="P3">咨询/无效</option>
+    </select>
+    <select id="rl-country" onchange="rlFilter();rlSelectColor(this)"
+      style="height:38px;padding:0 12px;font-size:13px;font-weight:500;min-width:140px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);border-radius:8px;outline:none;font-family:'DM Sans',sans-serif;cursor:pointer;">
+      <option value="">全部国家/地区</option>
+    </select>
+    <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);white-space:nowrap;margin-left:4px;" id="rl-count"></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div style="max-height:600px;overflow-y:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th style="width:60px;">日期</th>
+            <th style="width:130px;">用户</th>
+            
+            <th>原文</th>
+            <th>中文翻译</th>
+            <th style="width:90px;">业务线</th>
+            <th style="width:110px;">问题类型</th>
+            <th style="width:90px;">国家/地区</th>
+            <th style="width:44px;"></th>
+          </tr>
+        </thead>
+        <tbody id="rl-tbody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;padding:12px 16px;border-top:1px solid var(--border);gap:6px;" id="rl-pg-wrap">
+      <div id="rl-pagination" style="display:flex;gap:6px;"></div>
+      <div id="rl-pg-info" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);margin-left:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const allFeedback = (() => {
+ const subjects = [
+ ['支付',512,[
+ ['P1','My bank charged my card. How can I track my deposit?','银行已经扣款，在哪里看这笔入金的进度？'],
+ ['P1','Where can I find the card I used for my last deposit?','上次入金用的信用卡，这次在哪里选？'],
+ ['P2','Can the app remember my last payment method?','入金时可以记住上次选的支付方式吗？'],
+ ['P0','When I confirm a deposit, the page keeps loading and I can’t continue.','点确认入金后，页面一直加载，无法继续。'],
+ ['P2','Can I see the network before copying the USDT address?','复制 USDT 充值地址前能再看一下网络吗？'],
+ ['P0','I cannot finish a withdrawal. The verification code is missing.','出金验证码没有收到，提交不了。'],
+ ['P1-lack','Could you show when the bank will receive the withdrawal?','希望在出金记录里看到预计到账时间。'],
+ ['P0-bug','The order page still says processing after the deposit was credited.','入金已到账，订单页仍显示处理中。'],
+ ['P1','Does a bank transfer take longer than a card deposit?','银行转账入金和信用卡入金的用时差多少？'],
+ ['P1-lack','Can you notify me once the deposit is complete?','希望在入金成功时收到通知。'],
+ ['P1','Why does my withdrawal show two payment methods?','这笔出金为什么显示两种收款方式？']]],
+ ['账户',547,[
+ ['P0','I never got the login verification code.','登录收不到验证码，无法继续。'],
+ ['P1','Where can I see my current verification status?','在哪里查看身份认证的审核进度？'],
+ ['P0','I cannot sign in to MT5 using the new server.','换了服务器后无法登录 MT5。'],
+ ['P1-lack','Can I give each trading account a different nickname?','能给不同的交易账户分别设置昵称吗？'],
+ ['P1','Where can I reset the password for my trading account?','在哪里重置交易账户密码？'],
+ ['P0-bug','My verification page is blank when I open it.','打开身份认证页后页面空白。'],
+ ['P0','My KYC document upload stops before it finishes.','身份认证时，证件上传到一半就中断了。'],
+ ['P2','Please show my account type next to the account number.','希望将账户类型放在账号旁边。'],
+ ['P1','Do I need to verify again when I open another account?','再次开户时还需要重新认证吗？']]],
+ ['CFDs交易',218,[
+ ['P0','The order button is disabled when I try to close a position.','平仓按钮不可用，无法提交订单。'],
+ ['P0-bug','The chart stops updating after I switch symbols.','切换品种后，K 线图停止刷新。'],
+ ['P1','Where can I see the margin for this position?','我在哪里能看到这笔持仓占用的保证金？'],
+ ['P2','Please keep the time frame I used on the last chart.','希望图表能保留上次的时间周期。'],
+ ['P1-lack','Could I sort my watchlist by price change?','自选列表能按涨跌幅排序吗？']]],
+ ['Copy Trading',35,[
+ ['P1','How do I pause copying a trader?','怎样暂停跟单？'],
+ ['P1-lack','I want to compare two traders side by side.','我想并排对比两位交易员的表现。'],
+ ['P2','Please show the date of the last copied trade.','希望显示最近一次跟单的日期。']]],
+ ['金融',5,[['P2','Please show the next interest payment date.','希望看到下次发放收益的时间。'],['P1','Where can I find my savings history?','在哪里看理财记录？']]],
+ ['IB',104,[
+ ['P1','When will my commission report update?','佣金报表什么时候更新？'],
+ ['P2','Could I filter the referral report by week?','希望按周筛选邀请记录。'],
+ ['P1-lack','Can I export a monthly commission report?','佣金明细可以按月导出吗？']]],
+ ['其他',47,[
+ ['P2','Can I choose which alerts are sent to my phone?','希望能自己选择接收哪些通知。'],
+ ['P1','How do I switch the app language?','在哪里切换应用语言？'],
+ ['P0-bug','The help page goes blank when I change the language.','切换语言后，帮助页面显示空白。']]],
+ ['无效',181,[
+ ['P3','The app feels smooth.','使用起来很流畅。'],['P3','I love the clearer layout.','很喜欢现在的布局。'],['P3','The updated home screen looks great.','更新后的首页很棒。'],
+ ['P3','I am disappointed with the wait.','等了很久，有点失望。'],['P3','This experience was frustrating.','这次体验太差了。'],['P3','The app feels slow today.','今天用起来很卡，有点无语。'],
+ ['P3','Nice update.','这次更新不错。'],['P3','The new design is excellent.','新设计很好用。'],['P3','I had a bad experience today.','今天的体验让我很失望。']]]
+ ];
+ const regions=['马来西亚','新加坡','澳大利亚','印度尼西亚','泰国','英国','越南','菲律宾'];
+ let seed=172901;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const pick=a=>a[Math.floor(rand()*a.length)];
+ const records=[];
+ const day=86400000, first=Date.UTC(2026,3,20), last=Date.UTC(2026,8,22);
+ for(const [module,count,items] of subjects) {
+  for(let j=0;j<count;j++) {
+   const [priority,original,cn]=pick(items);
+   const date=new Date(j===0?last:j===1?first:last-Math.floor(Math.pow(rand(),1.23)*(1+(last-first)/day))*day).toISOString().slice(5,10);
+   records.push({date,user:'Demo '+String(records.length+1).padStart(4,'0'),original,cn,module,priority,country:pick(regions),rts:false,order:rand()});
+  }
+ }
+ return records.sort((a,b)=>b.date.localeCompare(a.date)||a.order-b.order);
+})();
+
+const rlCountryEl = document.getElementById('rl-country');
+const countries = [...new Set(allFeedback.map(r => r.country||'').filter(Boolean))].sort();
+countries.forEach(c => {
+  const opt = document.createElement('option');
+  opt.value = c; opt.textContent = c;
+  rlCountryEl.appendChild(opt);
+});
+
+var rlTimeRange = 'all';
+let rlFiltered = [...allFeedback];
+let rlPage = 1;
+const RL_PAGE_SIZE = 20;
+
+
+
+const modMap2 = {
+
+  '支付':'支付', '账户':'账户', 'CFDs交易':'CFDs交易',
+  'Copy Trading':'Copy Trading', '金融':'金融',
+  'IB':'IB', '其他':'其他', '无效':'无效',
+
+  'Wallet':'金融',
+
+  '入金':'支付', '出金':'支付',
+  'KYC':'账户', '交易':'CFDs交易',
+  'MT4/MT5':'账户', 'UI/UX':'其他',
+  '正向反馈':'无效', '行情':'其他',
+  '功能建议':'其他', '个人中心':'账户'
+};
+
+function rlSelectColor(el) {
+  el.style.color = el.value ? '#ffffff' : 'var(--text2)';
+  el.style.borderColor = el.value ? 'var(--accent)' : 'var(--border)';
+  el.style.fontWeight = el.value ? '600' : '500';
+}
+
+
+const RL_SUGGEST = [
+  { mod:'支付', color:'#3d8ef8', words:['提款','出金','提现','入金','存款','充值','UPI','信用卡','安全码','OTP','服务维护','到账','双重扣款'] },
+  { mod:'账户', color:'#f5b945', words:['MT5','MT4','MetaTrader','服务器','登录','密码','人脸','KYC','身份验证','注销账户','开户','UID','close only'] },
+  { mod:'CFDs交易', color:'#a855f7', words:['止损','止盈','杠杆','保证金','开仓','平仓','XAUUSD','图表','订单','只能关闭','卡顿'] },
+  { mod:'Copy Trading', color:'#9b6dff', words:['跟单','copy trading','收益','盈亏','订阅','复制效果','策略'] },
+  { mod:'IB', color:'#f03d3d', words:['IB代码','合作伙伴','rebate','partner code','IB转账','返佣'] },
+  { mod:'金融', color:'#3d8ef8', words:['钱包','USDT','BEP20','加密','wallet'] },
+];
+
+function rlShowSuggest() {
+  const panel = document.getElementById('rl-suggest-panel');
+  const content = document.getElementById('rl-suggest-content');
+  if (!panel || !content) return;
+
+  if (!panel._rendered) {
+    content.innerHTML = RL_SUGGEST.map(function(g) {
+      var chips = g.words.map(function(w) {
+        var safe = w.replace(/"/g,'&quot;');
+        return '<span class="rl-chip" data-word="' + safe + '" '
+          + 'style="display:inline-flex;align-items:center;padding:4px 10px;margin:0 6px 6px 0;background:var(--surface3);border:1px solid var(--border);border-radius:14px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s;font-family:\'DM Sans\',sans-serif;" '
+          + 'onmouseover="this.style.background=\'' + g.color + '22\';this.style.color=\'' + g.color + '\';this.style.borderColor=\'' + g.color + '\'" '
+          + 'onmouseout="this.style.background=\'var(--surface3)\';this.style.color=\'var(--text2)\';this.style.borderColor=\'var(--border)\'">'
+          + w + '</span>';
+      }).join('');
+      return '<div style="margin-bottom:14px;">'
+        + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">'
+        +   '<span style="width:6px;height:6px;border-radius:50%;background:' + g.color + ';box-shadow:0 0 4px ' + g.color + '88;"></span>'
+        +   '<span style="font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.5px;">' + g.mod + '</span>'
+        + '</div>'
+        + '<div>' + chips + '</div>'
+        + '</div>';
+    }).join('');
+
+    content.addEventListener('click', function(e) {
+      var chip = e.target.closest && e.target.closest('.rl-chip');
+      if (!chip) return;
+      var w = chip.getAttribute('data-word') || '';
+      var input = document.getElementById('rl-search');
+      if (input) {
+        input.value = w;
+        rlFilter();
+      }
+
+    });
+    panel._rendered = true;
+  }
+  panel.style.display = 'block';
+}
+function rlHideSuggest() {
+  var panel = document.getElementById('rl-suggest-panel');
+  if (panel) panel.style.display = 'none';
+}
+
+document.addEventListener('click', function(e) {
+  var wrap = document.getElementById('rl-search-wrap');
+  if (!wrap) return;
+  if (!wrap.contains(e.target)) rlHideSuggest();
+});
+
+function rlFilter() {
+  const q = (document.getElementById('rl-search').value || '').toLowerCase();
+  const mod = (document.getElementById('rl-module')?.value || '');
+  const pri = (document.getElementById('rl-priority')?.value || '');
+  const ctry = (document.getElementById('rl-country')?.value || '');
+
+  rlFiltered = allFeedback.filter(r => {
+    const matchQ = !q || r.original.toLowerCase().includes(q) || (r.cn||'').includes(q) || (r.user||'').toLowerCase().includes(q);
+    const matchT = inRange(r.date, rlTimeRange);
+    const matchM = !mod || (modMap2[r.module||'其他'] || r.module) === mod;
+    const matchP = !pri || (r.priority||'') === pri;
+    const matchC = !ctry || (r.country||'') === ctry;
+    return matchQ && matchT && matchM && matchP && matchC;
+  });
+  rlPage = 1;
+  rlRender();
+}
+
+function rlRender() {
+  const tbody = document.getElementById('rl-tbody');
+  const start = (rlPage - 1) * RL_PAGE_SIZE;
+  const slice = rlFiltered.slice(start, start + RL_PAGE_SIZE);
+
+  const rows = slice.map(function(r, i) {
+    const idx = start + i + 1;
+    const hasCn = r.cn && r.cn.length > 1;
+    const isZh = /[\u4e00-\u9fff]/.test(r.original);
+    const isAr = /[\u0600-\u06ff]/.test(r.original);
+    const isRu = /[\u0400-\u04ff]/.test(r.original);
+    const lang = isZh ? '中文' : isAr ? 'AR' : isRu ? 'RU' : 'EN+';
+    const origSafe = r.original.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const userSafe = (r.user||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const cnHtml = hasCn ? r.cn : '<span style="font-style:italic;color:var(--text3)">—</span>';
+    var modRaw = r.module || '其他';
+    var modTag = modMap2[modRaw] || modRaw;
+    var priColor = (r.priority==='P0'||r.priority==='P0-bug') ? 'tag-red'
+      : (r.priority==='P1'||r.priority==='P1-lack') ? 'tag-orange'
+      : r.priority==='P2' ? 'tag-gold' : 'tag-gray';
+    var priLabelMap = {
+      'P0':     '用户路径中断',
+      'P0-bug': '系统Bug',
+      'P1':     '体验缺陷',
+      'P1-lack':'功能缺失',
+      'P2':     '体验建议',
+      'P3':     '咨询/无效'
+    };
+    var priLabel = priLabelMap[r.priority] || (r.priority || '—');
+    var country = r.country || '未知';
+
+    var copyTextRaw = '[' + r.date + '] ' + (r.user||'匿名')
+      + '\n原文: ' + (r.original||'')
+      + '\n中文: ' + (r.cn||'—')
+      + '\n业务线: ' + modTag + ' | ' + (r.priority||'') + ' | ' + country;
+    var copyAttr = String(copyTextRaw).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return '<tr>'
+      + '<td style="color:var(--text3);font-family:\'JetBrains Mono\',monospace;font-size:11px;">' + idx + '</td>'
+      + '<td style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:var(--text2);white-space:nowrap;">' + r.date + '</td>'
+      + '<td style="font-size:12px;color:var(--text);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + userSafe + '">' + (userSafe || '<span style="color:var(--text3)">匿名</span>') + '</td>'
+      + '<td style="font-size:12px;color:var(--text2);padding-right:8px;">'
+      +   '<div style="display:flex;align-items:flex-start;gap:6px;">'
+      +     '<span style="font-size:10px;color:#64748b;flex-shrink:0;margin-top:3px;">' + lang + '</span>'
+      +     '<span style="line-height:1.6;">' + origSafe + '</span>'
+      +   '</div>'
+      + '</td>'
+      + '<td style="font-size:12px;color:' + (hasCn ? 'var(--text)' : 'var(--text3)') + ';line-height:1.6;">' + cnHtml + '</td>'
+      + '<td style="white-space:nowrap;"><span class="tag tag-cyan" style="font-size:10px;">' + modTag + '</span></td>'
+      + '<td style="white-space:nowrap;"><span class="tag ' + priColor + '" style="font-size:10px;">' + priLabel + '</span>' + (r.rts ? ' <span class="tag tag-rts">RTS</span>' : '') + '</td>'
+      + '<td style="font-size:12px;color:var(--text2);white-space:nowrap;">' + country + '</td>'
+      + '<td style="white-space:nowrap;">'
+      +   '<button class="rl-copy-btn" data-copy="' + copyAttr + '" title="复制到剪贴板" '
+      +     'style="background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;color:var(--text3);font-size:11px;transition:all .15s;" '
+      +     'onmouseover="this.style.borderColor=\'var(--accent)\';this.style.color=\'var(--accent)\'" '
+      +     'onmouseout="this.style.borderColor=\'var(--border)\';this.style.color=\'var(--text3)\'">'
+      +     '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:middle;"><rect x="4" y="1" width="7" height="8" rx="1.5" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="3" width="7" height="8" rx="1.5" fill="var(--surface2)" stroke="currentColor" stroke-width="1.2"/></svg>'
+      + '</button>'
+      + '</td>'
+      + '</tr>';
+  });
+  tbody.innerHTML = rows.join('') || '<tr><td colspan="9" style="padding:40px;text-align:center">未找到匹配的示例反馈</td></tr>';
+
+  if (!tbody._copyBound) {
+    tbody.addEventListener('click', function(e){
+      var btn = e.target.closest && e.target.closest('.rl-copy-btn');
+      if (!btn) return;
+      var txt = btn.getAttribute('data-copy') || '';
+
+      var div = document.createElement('div');
+      div.innerHTML = txt;
+      copyRowText(div.textContent || div.innerText || '');
+    });
+    tbody._copyBound = true;
+  }
+
+  document.getElementById('rl-count').textContent = '\u5171 ' + rlFiltered.length + ' \u6761';
+
+  const pages = Math.ceil(rlFiltered.length / RL_PAGE_SIZE) || 1;
+  const pgEl = document.getElementById('rl-pagination');
+  var pgHtml = '';
+  if (rlPage > 1) pgHtml += '<button class="pg-btn" onclick="rlGoPage(' + (rlPage-1) + ')">&#8249;</button>';
+  for (var i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - rlPage) <= 1) {
+      pgHtml += '<button class="pg-btn' + (i === rlPage ? ' active' : '') + '" onclick="rlGoPage(' + i + ')">' + i + '</button>';
+    } else if (Math.abs(i - rlPage) === 2) {
+      pgHtml += '<span style="color:var(--text3);padding:0 4px">\u2026</span>';
+    }
+  }
+  if (rlPage < pages) pgHtml += '<button class="pg-btn" onclick="rlGoPage(' + (rlPage+1) + ')">&#8250;</button>';
+  pgEl.innerHTML = pgHtml;
+  document.getElementById('rl-pg-info').textContent = '\u7b2c ' + rlPage + '/' + pages + ' \u9875';
+}
+
+function rlGoPage(p) { rlPage = p; rlRender(); }
+
+</script>
+
+<script>
+  const demoControls = '.nav-item,.tf-opt,.kpi[onclick]';
+  document.querySelectorAll(demoControls).forEach(el=>{
+    el.tabIndex=0;
+    el.setAttribute('role','button');
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      document.getElementById('tf-menu').style.display='none';
+      document.getElementById('rl-suggest-panel').style.display='none';
+    }
+    if(e.target.matches(demoControls) && (e.key==='Enter'||e.key===' ')){
+      e.preventDefault();e.target.click();
+    }
+  });
+  function centerActiveNav(){
+    const bar=document.querySelector('.nav'),active=bar.querySelector('.active');
+    if(active&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft += active.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - active.offsetWidth)/2;
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('.nav-item,.kpi')) centerActiveNav();
+  });
+  document.getElementById('rl-search').addEventListener('input',()=>{ document.getElementById('rl-suggest-panel').style.display='none' });
+</script>
+</body>
+</html>
